@@ -1,9 +1,11 @@
 import test from 'node:test'
+import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import {
   SHOPS,
   DENOMS,
   CUSTOMERS,
+  pickCustomers,
   makeRng,
   makeOrder,
   orderTotal,
@@ -88,4 +90,26 @@ test('お釣りの渡しまちがい：多い・少ないを金額で出す', ()
   assert.deepEqual(checkChange(300, { 100: 2 }), { ok: false, diff: -100 })
   assert.deepEqual(checkChange(300, { 500: 1 }), { ok: false, diff: 200 })
   assert.deepEqual(checkChange(0, {}), { ok: true, diff: 0 })
+})
+
+test('お客さん役の名前ごとに、にっこり（smile）と考える（think）の絵がある', () => {
+  for (const c of CUSTOMERS) {
+    for (const face of ['smile', 'think']) {
+      const file = new URL(`../public/images/practice/${c}-${face}.webp`, import.meta.url)
+      assert.ok(existsSync(file), `public/images/practice/${c}-${face}.webp がない`)
+    }
+  }
+})
+
+test('お客さん役は 1 回ごとに、ちがう人をまぜて選ぶ（6 人とも出番がある）', () => {
+  const seen = new Set()
+  for (let seed = 1; seed <= 30; seed++) {
+    const list = pickCustomers(makeRng(seed), 5)
+    assert.equal(list.length, 5)
+    assert.equal(new Set(list).size, 5, '同じ人が 2 回出ない')
+    for (const c of list) assert.ok(CUSTOMERS.includes(c))
+    list.forEach((c) => seen.add(c))
+  }
+  assert.equal(seen.size, CUSTOMERS.length)
+  assert.deepEqual(pickCustomers(makeRng(7), 5), pickCustomers(makeRng(7), 5), '同じ種なら同じ順')
 })

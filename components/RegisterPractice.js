@@ -5,7 +5,7 @@ import { sendGAEvent } from '@next/third-parties/google';
 import {
   SHOPS,
   DENOMS,
-  CUSTOMERS,
+  pickCustomers,
   makeRng,
   makeOrder,
   changeFor,
@@ -36,6 +36,7 @@ export default function RegisterPractice() {
   const [shopId, setShopId] = useState(null);
   const [n, setN] = useState(0); // 何人目か（0 から）
   const [orders, setOrders] = useState([]);
+  const [customers, setCustomers] = useState([]); // この回のお客さん役（6 人から 5 人）
   const [step, setStep] = useState('ring'); // ring → tender → change → cashless → done
   const [rung, setRung] = useState({});
   const [tenderText, setTenderText] = useState('');
@@ -47,7 +48,7 @@ export default function RegisterPractice() {
   const started = useRef(0);
 
   const order = orders[n];
-  const customer = CUSTOMERS[n % CUSTOMERS.length];
+  const customer = customers[n];
   const ringTotal = shopId ? Object.entries(rung).reduce((s, [id, q]) => s + SHOPS[shopId].items.find((x) => x.id === id).price * q, 0) : 0;
   const change = order && step !== 'ring' && tenderText ? changeFor(order.total, Number(tenderText)) : null;
 
@@ -55,6 +56,7 @@ export default function RegisterPractice() {
     const rng = makeRng(Date.now() % 2147483647);
     setShopId(id);
     setOrders(Array.from({ length: ROUND }, () => makeOrder(id, rng)));
+    setCustomers(pickCustomers(rng, ROUND));
     setN(0);
     setMistakes([]);
     setFinished(null);
@@ -208,7 +210,7 @@ export default function RegisterPractice() {
       <div className="rp-customer">
         {/* eslint-disable-next-line @next/next/no-img-element -- 小さな静止画のため */}
         <img
-          src={`/images/sns-people/${customer}-${face}.webp`}
+          src={`/images/practice/${customer}-${face}.webp`}
           alt={face === 'smile' ? 'お客さん（にっこり）' : 'お客さん（考えている顔）'}
           className="rp-face"
         />
