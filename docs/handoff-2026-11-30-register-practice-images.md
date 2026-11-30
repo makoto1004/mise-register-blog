@@ -58,3 +58,5 @@
 - 12 枚を DAHb6PjhcPM の 85 ページ（6 列 2 段・1 マス 1000×1240）に並べて書き出し、export-practice-1130 に分けた。切り抜きは cut-practice-1130（1 枚 31〜37KB）
 - 切り抜きで下の端から白を消すと、下の端に触れた白いシャツ（basket・glasses）に穴があいた。practice-cut.cjs は上と左右からだけ消すように直した
 - 一覧：C:\dev\_pop-people\practice-list-1130.html。まことさんの OK を待っている（OK のあと public/images/practice/ に入れてコードを替える）
+- 考える顔が「みんな同じ」とまことさんに言われ、人ごとに描き直した：eco 財布を見下ろす・phone スマホを見て「あれ？」・basket 口が「お」・card 苦笑い・student 横目で頬をふくらませる・glasses 目を細めてまじめに。頼む文に「顔だけ変える」と、その人の場面に合った表情を書く。前の版は export/cut-practice-1130\old
+- card の考える顔は紙がクリーム色だったので、practice-cut.cjs は上の端の色を紙の色として測って消すようにした（線＝暗い所だけを壁にする）
