@@ -60,3 +60,19 @@
 - 一覧：C:\dev\_pop-people\practice-list-1130.html。まことさんの OK を待っている（OK のあと public/images/practice/ に入れてコードを替える）
 - 考える顔が「みんな同じ」とまことさんに言われ、人ごとに描き直した：eco 財布を見下ろす・phone スマホを見て「あれ？」・basket 口が「お」・card 苦笑い・student 横目で頬をふくらませる・glasses 目を細めてまじめに。頼む文に「顔だけ変える」と、その人の場面に合った表情を書く。前の版は export/cut-practice-1130\old
 - card の考える顔は紙がクリーム色だったので、practice-cut.cjs は上の端の色を紙の色として測って消すようにした（線＝暗い所だけを壁にする）
+
+## まとめ（2026-12-01・公開まで）
+- 終わったこと
+  - お客さん役 6 人 × 2 表情の 12 枚を public/images/practice/ に入れ、まことさんの OK をもらった（7fe8c36）
+  - 1 回ごとに 6 人から 5 人をまぜて選ぶ（pickCustomers）
+  - 持ち物に合わせて払い方を決める：phone は「スマホで払います」、card は「カードで払います」、ほかの 4 人は現金（CUSTOMER_PAY・cashlessWord。f9bc560）
+  - 「公開OK」をもらい、最新の main を取り込んで register-practice を main にプッシュ（b220db3）。本番 https://www.mise-register.com/register-practice で 12 枚が読めて、390px で最後まで遊べるのを確認。テスト 61 個・ビルドとも OK
+- 決まったこと
+  - 絵の決まり：私服・年配に見えない・白目と黒目のある目・考える顔は人ごとに違う表情（同じ表情にしない）
+  - 頼む文に「背景は真っ白で何も描かない（レジ・台・机は描かない）」を入れる
+- 次にやること（まことさんに聞く）
+  - どの記事・ページからリンクするか（候補：開業準備チェックリストの「レジと決済」の段階）。今はどこからもリンクしていない（サイトマップには入っている）
+  - ページの上の横長の絵を作るか
+- 未公開・未コミットのもの
+  - このまとめの追記だけ、register-practice にコミットして未プッシュ（docs だけなので、次に main へ出すときに一緒でよい）
+  - リポジトリの外：C:\dev\_pop-people の practice-customers-1130.tsv（media ID）・export-practice-1130・cut-practice-1130（old に前の版）・scripts\practice-cut.cjs・practice-list-1130.html（一覧）。Canva の作業用デザイン DAHb6PjhcPM の 84・85 ページ
