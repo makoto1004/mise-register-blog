@@ -54,3 +54,7 @@
 - 切り抜き：C:\dev\_pop-people\scripts\practice-cut.cjs（export-practice-1130 の <名前>-<smile|think>.png を全部切り抜いて cut-practice-1130 に webp と点検用の check.jpg を出す。レジなどがはみ出した絵は CROP に割合を書く）
 - 頼む文には「背景は真っ白で何も描かない（レジ・台・机・お店の物は描かない）」を入れる（eco はこれがなくてレジが入った）
 - 1 枚描いたあと、15 分＋20 分待っても quota_cooldown のまま。次は日をあけてから phone のにっこりを作る
+- 21:30 ごろ Canva の待ち時間が終わり、12 枚（6 人 × にっこり・考える）を作った。media ID は practice-customers-1130.tsv。eco はレジと台を消した MAHcZPwyPZg に替えた
+- 12 枚を DAHb6PjhcPM の 85 ページ（6 列 2 段・1 マス 1000×1240）に並べて書き出し、export-practice-1130 に分けた。切り抜きは cut-practice-1130（1 枚 31〜37KB）
+- 切り抜きで下の端から白を消すと、下の端に触れた白いシャツ（basket・glasses）に穴があいた。practice-cut.cjs は上と左右からだけ消すように直した
+- 一覧：C:\dev\_pop-people\practice-list-1130.html。まことさんの OK を待っている（OK のあと public/images/practice/ に入れてコードを替える）
