@@ -6,6 +6,8 @@ import {
   DENOMS,
   CUSTOMERS,
   pickCustomers,
+  CUSTOMER_PAY,
+  cashlessWord,
   makeRng,
   makeOrder,
   orderTotal,
@@ -112,4 +114,24 @@ test('お客さん役は 1 回ごとに、ちがう人をまぜて選ぶ（6 人
   }
   assert.equal(seen.size, CUSTOMERS.length)
   assert.deepEqual(pickCustomers(makeRng(7), 5), pickCustomers(makeRng(7), 5), '同じ種なら同じ順')
+})
+
+test('持ち物に合わせて払い方を決める（スマホとカードの人はカード・QR、ほかは現金）', () => {
+  for (const c of CUSTOMERS) assert.ok(['cash', 'cashless'].includes(CUSTOMER_PAY[c]), `${c} の払い方がない`)
+  assert.equal(CUSTOMER_PAY.phone, 'cashless')
+  assert.equal(CUSTOMER_PAY.card, 'cashless')
+  assert.equal(CUSTOMER_PAY.eco, 'cash')
+  const rng = makeRng(5)
+  for (let i = 0; i < 50; i++) {
+    const cash = makeOrder('cafe', rng, 'cash')
+    assert.equal(cash.pay.method, 'cash')
+    assert.ok(cash.pay.tendered >= cash.total)
+    assert.equal(makeOrder('cafe', rng, 'cashless').pay.method, 'cashless')
+  }
+})
+
+test('カード・QR で払う人の言い方：スマホの人は「スマホ」、ほかは「カード」', () => {
+  assert.equal(cashlessWord('phone'), 'スマホ')
+  assert.equal(cashlessWord('card'), 'カード')
+  assert.equal(cashlessWord(undefined), 'カード')
 })

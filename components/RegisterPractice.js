@@ -6,6 +6,8 @@ import {
   SHOPS,
   DENOMS,
   pickCustomers,
+  CUSTOMER_PAY,
+  cashlessWord,
   makeRng,
   makeOrder,
   changeFor,
@@ -24,10 +26,10 @@ function nameOf(shopId, id) {
   return SHOPS[shopId].items.find((x) => x.id === id)?.name ?? id;
 }
 
-function orderWords(shopId, order) {
+function orderWords(shopId, order, customer) {
   const list = order.items.map((it) => `${nameOf(shopId, it.id)}${it.qty > 1 ? `を ${it.qty} つ` : ''}`).join('と');
   const last = order.items[order.items.length - 1];
-  const pay = order.pay.method === 'cash' ? (order.pay.tendered === order.total ? 'ちょうどで払います' : `${yen(order.pay.tendered)}で`) : 'カードで払います';
+  const pay = order.pay.method === 'cash' ? (order.pay.tendered === order.total ? 'ちょうどで払います' : `${yen(order.pay.tendered)}で`) : `${cashlessWord(customer)}で払います`;
   // 最後の品が 1 つのときは「〜をください」（2 つ以上は「〜を 2 つください」）
   return `${list}${last.qty > 1 ? '' : 'を'}ください。${pay}`;
 }
@@ -55,8 +57,10 @@ export default function RegisterPractice() {
   function start(id) {
     const rng = makeRng(Date.now() % 2147483647);
     setShopId(id);
-    setOrders(Array.from({ length: ROUND }, () => makeOrder(id, rng)));
-    setCustomers(pickCustomers(rng, ROUND));
+    // 先にお客さん役を選び、その人の持ち物に合った払い方で注文を作る
+    const people = pickCustomers(rng, ROUND);
+    setCustomers(people);
+    setOrders(people.map((c) => makeOrder(id, rng, CUSTOMER_PAY[c])));
     setN(0);
     setMistakes([]);
     setFinished(null);
@@ -100,7 +104,7 @@ export default function RegisterPractice() {
       return;
     }
     if (method !== order.pay.method) {
-      miss('method', order.pay.method === 'cash' ? 'お客さんは現金で払うと言っています' : 'お客さんはカードで払うと言っています');
+      miss('method', order.pay.method === 'cash' ? 'お客さんは現金で払うと言っています' : `お客さんは${cashlessWord(customer)}で払うと言っています`);
       return;
     }
     setFeedback('');
@@ -214,7 +218,7 @@ export default function RegisterPractice() {
           alt={face === 'smile' ? 'お客さん（にっこり）' : 'お客さん（考えている顔）'}
           className="rp-face"
         />
-        <p className="rp-bubble">{orderWords(shopId, order)}</p>
+        <p className="rp-bubble">{orderWords(shopId, order, customer)}</p>
       </div>
 
       <p className="rp-feedback" role="status" aria-live="polite">
