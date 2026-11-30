@@ -1,0 +1,91 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  SHOPS,
+  DENOMS,
+  CUSTOMERS,
+  makeRng,
+  makeOrder,
+  orderTotal,
+  changeFor,
+  drawerSum,
+  checkItems,
+  checkChange,
+} from '../lib/registerPractice.js'
+
+// レジ練習ゲームの計算（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）
+
+test('お店は 3 つで、6 品ずつ。値段は 10 円単位の税込', () => {
+  assert.deepEqual(Object.keys(SHOPS), ['cafe', 'kitchencar', 'zakka'])
+  for (const shop of Object.values(SHOPS)) {
+    assert.equal(shop.items.length, 6)
+    for (const it of shop.items) {
+      assert.ok(it.price > 0 && it.price % 10 === 0, `${it.name} ${it.price}`)
+    }
+  }
+})
+
+test('お金の種類は 1 万円から 1 円まで 9 つ', () => {
+  assert.deepEqual(DENOMS, [10000, 5000, 1000, 500, 100, 50, 10, 5, 1])
+})
+
+test('お客さん役の絵は、表情が 2 つある人だけ', () => {
+  assert.ok(CUSTOMERS.length >= 5)
+  for (const c of CUSTOMERS) assert.match(c, /^[a-z-]+$/)
+})
+
+test('同じ種からは同じ注文が出る', () => {
+  const a = makeOrder('cafe', makeRng(42))
+  const b = makeOrder('cafe', makeRng(42))
+  assert.deepEqual(a, b)
+})
+
+test('注文は 1〜3 品。合計は品の値段×数の合計。現金なら預かりは合計以上', () => {
+  const rng = makeRng(7)
+  for (let i = 0; i < 300; i++) {
+    const o = makeOrder('kitchencar', rng)
+    const kinds = o.items.length
+    assert.ok(kinds >= 1 && kinds <= 3)
+    assert.equal(o.total, orderTotal('kitchencar', o.items))
+    if (o.pay.method === 'cash') assert.ok(o.pay.tendered >= o.total)
+    else assert.equal(o.pay.tendered, undefined)
+  }
+})
+
+test('現金とキャッシュレスの両方が出る。ちょうど・端数を出す払い方も出る', () => {
+  const rng = makeRng(3)
+  const orders = Array.from({ length: 400 }, () => makeOrder('zakka', rng))
+  assert.ok(orders.some((o) => o.pay.method === 'cash'))
+  assert.ok(orders.some((o) => o.pay.method === 'cashless'))
+  assert.ok(orders.some((o) => o.pay.method === 'cash' && o.pay.tendered === o.total))
+  // 端数を出す（例：合計 520 円に 1,020 円）＝お札の額より端数のぶん多い
+  assert.ok(orders.some((o) => o.pay.method === 'cash' && o.pay.tendered % 1000 !== 0 && o.pay.tendered !== o.total))
+})
+
+test('お釣り：ちょうどは 0 円。足りないときは null', () => {
+  assert.equal(changeFor(700, 1000), 300)
+  assert.equal(changeFor(700, 700), 0)
+  assert.equal(changeFor(520, 1020), 500)
+  assert.equal(changeFor(700, 500), null)
+})
+
+test('引き出しから選んだお金の合計', () => {
+  assert.equal(drawerSum({}), 0)
+  assert.equal(drawerSum({ 1000: 1, 100: 3, 10: 2 }), 1320)
+})
+
+test('商品の打ちまちがい：足りない品と多い品を出す', () => {
+  const order = { items: [{ id: 'latte', qty: 1 }, { id: 'croissant', qty: 2 }] }
+  assert.deepEqual(checkItems(order, { latte: 1, croissant: 2 }), { ok: true, missing: [], extra: [] })
+  const r = checkItems(order, { latte: 1, croissant: 1, scone: 1 })
+  assert.equal(r.ok, false)
+  assert.deepEqual(r.missing, [{ id: 'croissant', qty: 1 }])
+  assert.deepEqual(r.extra, [{ id: 'scone', qty: 1 }])
+})
+
+test('お釣りの渡しまちがい：多い・少ないを金額で出す', () => {
+  assert.deepEqual(checkChange(300, { 100: 3 }), { ok: true, diff: 0 })
+  assert.deepEqual(checkChange(300, { 100: 2 }), { ok: false, diff: -100 })
+  assert.deepEqual(checkChange(300, { 500: 1 }), { ok: false, diff: 200 })
+  assert.deepEqual(checkChange(0, {}), { ok: true, diff: 0 })
+})
