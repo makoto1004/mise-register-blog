@@ -1,0 +1,137 @@
+import test from 'node:test'
+import { existsSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import {
+  SHOPS,
+  DENOMS,
+  CUSTOMERS,
+  pickCustomers,
+  CUSTOMER_PAY,
+  cashlessWord,
+  makeRng,
+  makeOrder,
+  orderTotal,
+  changeFor,
+  drawerSum,
+  checkItems,
+  checkChange,
+} from '../lib/registerPractice.js'
+
+// レジ練習ゲームの計算（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）
+
+test('お店は 3 つで、6 品ずつ。値段は 10 円単位の税込', () => {
+  assert.deepEqual(Object.keys(SHOPS), ['cafe', 'kitchencar', 'zakka'])
+  for (const shop of Object.values(SHOPS)) {
+    assert.equal(shop.items.length, 6)
+    for (const it of shop.items) {
+      assert.ok(it.price > 0 && it.price % 10 === 0, `${it.name} ${it.price}`)
+    }
+  }
+})
+
+test('お金の種類は 1 万円から 1 円まで 9 つ', () => {
+  assert.deepEqual(DENOMS, [10000, 5000, 1000, 500, 100, 50, 10, 5, 1])
+})
+
+test('お客さん役の絵は、表情が 2 つある人だけ', () => {
+  assert.ok(CUSTOMERS.length >= 5)
+  for (const c of CUSTOMERS) assert.match(c, /^[a-z-]+$/)
+})
+
+test('同じ種からは同じ注文が出る', () => {
+  const a = makeOrder('cafe', makeRng(42))
+  const b = makeOrder('cafe', makeRng(42))
+  assert.deepEqual(a, b)
+})
+
+test('注文は 1〜3 品。合計は品の値段×数の合計。現金なら預かりは合計以上', () => {
+  const rng = makeRng(7)
+  for (let i = 0; i < 300; i++) {
+    const o = makeOrder('kitchencar', rng)
+    const kinds = o.items.length
+    assert.ok(kinds >= 1 && kinds <= 3)
+    assert.equal(o.total, orderTotal('kitchencar', o.items))
+    if (o.pay.method === 'cash') assert.ok(o.pay.tendered >= o.total)
+    else assert.equal(o.pay.tendered, undefined)
+  }
+})
+
+test('現金とキャッシュレスの両方が出る。ちょうど・端数を出す払い方も出る', () => {
+  const rng = makeRng(3)
+  const orders = Array.from({ length: 400 }, () => makeOrder('zakka', rng))
+  assert.ok(orders.some((o) => o.pay.method === 'cash'))
+  assert.ok(orders.some((o) => o.pay.method === 'cashless'))
+  assert.ok(orders.some((o) => o.pay.method === 'cash' && o.pay.tendered === o.total))
+  // 端数を出す（例：合計 520 円に 1,020 円）＝お札の額より端数のぶん多い
+  assert.ok(orders.some((o) => o.pay.method === 'cash' && o.pay.tendered % 1000 !== 0 && o.pay.tendered !== o.total))
+})
+
+test('お釣り：ちょうどは 0 円。足りないときは null', () => {
+  assert.equal(changeFor(700, 1000), 300)
+  assert.equal(changeFor(700, 700), 0)
+  assert.equal(changeFor(520, 1020), 500)
+  assert.equal(changeFor(700, 500), null)
+})
+
+test('引き出しから選んだお金の合計', () => {
+  assert.equal(drawerSum({}), 0)
+  assert.equal(drawerSum({ 1000: 1, 100: 3, 10: 2 }), 1320)
+})
+
+test('商品の打ちまちがい：足りない品と多い品を出す', () => {
+  const order = { items: [{ id: 'latte', qty: 1 }, { id: 'croissant', qty: 2 }] }
+  assert.deepEqual(checkItems(order, { latte: 1, croissant: 2 }), { ok: true, missing: [], extra: [] })
+  const r = checkItems(order, { latte: 1, croissant: 1, scone: 1 })
+  assert.equal(r.ok, false)
+  assert.deepEqual(r.missing, [{ id: 'croissant', qty: 1 }])
+  assert.deepEqual(r.extra, [{ id: 'scone', qty: 1 }])
+})
+
+test('お釣りの渡しまちがい：多い・少ないを金額で出す', () => {
+  assert.deepEqual(checkChange(300, { 100: 3 }), { ok: true, diff: 0 })
+  assert.deepEqual(checkChange(300, { 100: 2 }), { ok: false, diff: -100 })
+  assert.deepEqual(checkChange(300, { 500: 1 }), { ok: false, diff: 200 })
+  assert.deepEqual(checkChange(0, {}), { ok: true, diff: 0 })
+})
+
+test('お客さん役の名前ごとに、にっこり（smile）と考える（think）の絵がある', () => {
+  for (const c of CUSTOMERS) {
+    for (const face of ['smile', 'think']) {
+      const file = new URL(`../public/images/practice/${c}-${face}.webp`, import.meta.url)
+      assert.ok(existsSync(file), `public/images/practice/${c}-${face}.webp がない`)
+    }
+  }
+})
+
+test('お客さん役は 1 回ごとに、ちがう人をまぜて選ぶ（6 人とも出番がある）', () => {
+  const seen = new Set()
+  for (let seed = 1; seed <= 30; seed++) {
+    const list = pickCustomers(makeRng(seed), 5)
+    assert.equal(list.length, 5)
+    assert.equal(new Set(list).size, 5, '同じ人が 2 回出ない')
+    for (const c of list) assert.ok(CUSTOMERS.includes(c))
+    list.forEach((c) => seen.add(c))
+  }
+  assert.equal(seen.size, CUSTOMERS.length)
+  assert.deepEqual(pickCustomers(makeRng(7), 5), pickCustomers(makeRng(7), 5), '同じ種なら同じ順')
+})
+
+test('持ち物に合わせて払い方を決める（スマホとカードの人はカード・QR、ほかは現金）', () => {
+  for (const c of CUSTOMERS) assert.ok(['cash', 'cashless'].includes(CUSTOMER_PAY[c]), `${c} の払い方がない`)
+  assert.equal(CUSTOMER_PAY.phone, 'cashless')
+  assert.equal(CUSTOMER_PAY.card, 'cashless')
+  assert.equal(CUSTOMER_PAY.eco, 'cash')
+  const rng = makeRng(5)
+  for (let i = 0; i < 50; i++) {
+    const cash = makeOrder('cafe', rng, 'cash')
+    assert.equal(cash.pay.method, 'cash')
+    assert.ok(cash.pay.tendered >= cash.total)
+    assert.equal(makeOrder('cafe', rng, 'cashless').pay.method, 'cashless')
+  }
+})
+
+test('カード・QR で払う人の言い方：スマホの人は「スマホ」、ほかは「カード」', () => {
+  assert.equal(cashlessWord('phone'), 'スマホ')
+  assert.equal(cashlessWord('card'), 'カード')
+  assert.equal(cashlessWord(undefined), 'カード')
+})
