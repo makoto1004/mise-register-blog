@@ -1341,6 +1341,12 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .home-pos-intro h3 { margin: 18px 0 8px; font-size: 1.05rem; }
 .home-pos-intro p { margin: 0; }
 .home-pos-intro .marker { background: linear-gradient(transparent 60%, #e8b081 60%); }
+.home-pos-lead { display: grid; grid-template-columns: 1fr 240px; gap: 8px 20px; align-items: center; }
+.home-pos-illust { display: block; width: 100%; height: auto; }
+@media (max-width: 600px) {
+  .home-pos-lead { grid-template-columns: 1fr; }
+  .home-pos-illust { width: 72%; max-width: 260px; margin: 4px auto 0; }
+}
 .home-pos-table { overflow-x: auto; }
 .home-pos-table table { width: 100%; min-width: 30em; border-collapse: collapse; font-size: 0.9rem; line-height: 1.6; }
 .home-pos-table th, .home-pos-table td { padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }

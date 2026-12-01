@@ -68,11 +68,24 @@ export default function Home() {
       {/* はじめての人向けの「POS レジとは」（2026-12-01 運営者の希望。下書きは Codex、事実と言い回しを確かめて直した）。
           会社名・料金・数字は書かない。機能はアプリで違うので「〜ものが多い」で書く */}
       <section className="home-pos-intro" aria-labelledby="home-pos-intro-heading">
-        <h2 id="home-pos-intro-heading">POS レジってなに？</h2>
-        <p>
-          POS（ポス）は「販売時点情報管理」の略で、<span className="marker">お会計をしたそのときに、何が・いつ・いくつ売れたかを記録する仕組み</span>です。
-          記録がたまっていくので、売上の集計や、よく売れる商品の確認がしやすくなります。できることは、アプリによって違います。
-        </p>
+        <div className="home-pos-lead">
+          <div>
+            <h2 id="home-pos-intro-heading">POS レジってなに？</h2>
+            <p>
+              POS（ポス）は「販売時点情報管理」の略で、<span className="marker">お会計をしたそのときに、何が・いつ・いくつ売れたかを記録する仕組み</span>です。
+              記録がたまっていくので、売上の集計や、よく売れる商品の確認がしやすくなります。できることは、アプリによって違います。
+            </p>
+          </div>
+          {/* 人物画（2026-12-01 Canva MAHcfSJM_lc。線画＋淡い水彩。タブレットは裏側なので画面の文字・会社の印なし） */}
+          <img
+            className="home-pos-illust"
+            src="/images/home/pos-intro-thinking.webp"
+            width={688}
+            height={517}
+            alt="お店のエプロンをつけた人が、タブレットのレジを前に首をかしげて考えている絵"
+            loading="lazy"
+          />
+        </div>
         <h3>今までのレジとの違い</h3>
         <div className="home-pos-table">
           <table>
