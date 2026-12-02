@@ -1335,6 +1335,37 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
   box-decoration-break: clone;
 }
 /* 運営者の強みの枠は背景がうすいベージュなので、マーカーを少し濃くする */
+/* トップの「POS レジってなに？」（2026-12-01）。表は細い幅では横に動かせる */
+.home-pos-intro { margin: 32px 0 28px; padding: 18px 20px 20px; background: #fff; border: 1px solid var(--line); line-height: 1.8; }
+.home-pos-intro h2 { margin: 0 0 8px; font-size: 1.3rem; }
+.home-pos-intro h3 { margin: 18px 0 8px; font-size: 1.05rem; }
+.home-pos-intro p { margin: 0; }
+.home-pos-intro .marker { background: linear-gradient(transparent 60%, #e8b081 60%); }
+.home-pos-lead { display: grid; grid-template-columns: 1fr 240px; gap: 8px 20px; align-items: center; }
+.home-pos-illust { display: block; width: 100%; height: auto; }
+@media (max-width: 600px) {
+  .home-pos-lead { grid-template-columns: 1fr; }
+  .home-pos-illust { width: 72%; max-width: 260px; margin: 4px auto 0; }
+}
+.home-pos-table { overflow-x: auto; }
+.home-pos-table table { width: 100%; min-width: 30em; border-collapse: collapse; font-size: 0.9rem; line-height: 1.6; }
+.home-pos-table th, .home-pos-table td { padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.home-pos-table thead th { background: var(--surface); }
+.home-pos-table tbody th { width: 7.5em; font-weight: 700; background: var(--bg); }
+.home-pos-note { margin-top: 12px !important; font-size: 0.9rem; color: var(--muted); }
+/* スマホでは表を横に動かさず、行ごとに縦に並べる（POS レジの列が隠れないように） */
+@media (max-width: 600px) {
+  .home-pos-intro { padding: 16px 14px 18px; }
+  .home-pos-table { overflow-x: visible; }
+  .home-pos-table table { min-width: 0; }
+  .home-pos-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .home-pos-table tr { display: block; margin-bottom: 10px; border: 1px solid var(--line); }
+  .home-pos-table tbody th, .home-pos-table td { display: block; width: auto; border: 0; }
+  .home-pos-table tbody th { background: var(--surface); }
+  .home-pos-table td { padding: 6px 10px 8px; }
+  .home-pos-table td + td { border-top: 1px dashed var(--line); }
+  .home-pos-table td::before { content: attr(data-label); display: block; font-size: 0.78rem; font-weight: 700; color: var(--accent); }
+}
 .home-strength .marker { background: linear-gradient(transparent 60%, #e8b081 60%); }
 .help-button { display: inline-block; margin-top: 14px; padding: 10px 22px; font-weight: 800; color: #fff; background: var(--pros); }
 .help-button:hover { text-decoration: none; filter: brightness(0.92); }

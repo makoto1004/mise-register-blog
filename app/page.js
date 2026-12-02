@@ -65,6 +65,62 @@ export default function Home() {
 
       <JourneySteps large />
 
+      {/* はじめての人向けの「POS レジとは」（2026-12-01 運営者の希望。下書きは Codex、事実と言い回しを確かめて直した）。
+          会社名・料金・数字は書かない。機能はアプリで違うので「〜ものが多い」で書く */}
+      <section className="home-pos-intro" aria-labelledby="home-pos-intro-heading">
+        <div className="home-pos-lead">
+          <div>
+            <h2 id="home-pos-intro-heading">POS レジってなに？</h2>
+            <p>
+              POS（ポス）は「販売時点情報管理」の略で、<span className="marker">お会計をしたそのときに、何が・いつ・いくつ売れたかを記録する仕組み</span>です。
+              記録がたまっていくので、売上の集計や、よく売れる商品の確認がしやすくなります。できることは、アプリによって違います。
+            </p>
+          </div>
+          {/* 人物画（2026-12-01 Canva MAHcfSJM_lc。線画＋淡い水彩。タブレットは裏側なので画面の文字・会社の印なし） */}
+          <img
+            className="home-pos-illust"
+            src="/images/home/pos-intro-thinking.webp"
+            width={688}
+            height={517}
+            alt="お店のエプロンをつけた人が、タブレットのレジを前に首をかしげて考えている絵"
+            loading="lazy"
+          />
+        </div>
+        <h3>今までのレジとの違い</h3>
+        <div className="home-pos-table">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">くらべること</th>
+                <th scope="col">今までのレジ</th>
+                <th scope="col">POS レジ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">売れたものの記録</th>
+                <td data-label="今までのレジ">合計の金額と、部門（「食品」「雑貨」などの大まかな分け方）ごとの記録が中心</td>
+                <td data-label="POS レジ">商品ごとに記録できるものが多い</td>
+              </tr>
+              <tr>
+                <th scope="row">売上の集計</th>
+                <td data-label="今までのレジ">1日の終わりに、レジから出る紙で合計を確かめる</td>
+                <td data-label="POS レジ">アプリに自動でたまり、日ごと・商品ごとに見られるものが多い</td>
+              </tr>
+              <tr>
+                <th scope="row">使う機械</th>
+                <td data-label="今までのレジ">レジ専用の機械</td>
+                <td data-label="POS レジ">タブレットやスマホにアプリを入れて使うものが多い（専用の機械もあります）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="home-pos-note">
+          POS レジの多くは、タブレットなどの機械とインターネットが要ります。使い始める前に、商品や税率の登録などの準備もあります。
+          月額の料金がかかるものと、かからないものがあるので、お店に合うかを確かめて選びましょう。
+        </p>
+      </section>
+
       {/* 強み：運営者の経験（about のページと同じ事実だけを書く） */}
       <p className="home-strength">
         運営者は POS レジ・周辺機器の検証と、ヘルプデスクの経験者です。
