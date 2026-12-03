@@ -13,7 +13,9 @@ test('記事の業種に合う人物を選ぶ', () => {
   assert.equal(p('salon-pos', 'salon', ['美容院']).genre, 'salon');
   assert.equal(p('apparel-fitting-room', 'apparel', ['アパレル']).genre, 'apparel');
   assert.equal(p('small-hotel-pos', 'industries', ['ホテル']).genre, 'hotel');
-  assert.equal(p('izakaya-pos', 'industries', ['飲食店'], '居酒屋のPOSレジ').genre, 'dining');
+  // 居酒屋はダイニング（ワインの店員）ではなく、居酒屋の店員（2026-12-02）
+  assert.equal(p('izakaya-pos', 'industries', ['飲食店'], '居酒屋のPOSレジ').genre, 'izakaya');
+  assert.equal(p('restaurant-pos', 'industries', ['レストラン']).genre, 'dining');
 });
 
 test('業種が決まらない記事はカフェの人。「バー」を含むだけの言葉では居酒屋・バーの人にしない', () => {
