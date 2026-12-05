@@ -299,6 +299,7 @@ const put = async (file, w, h, left, top) => ({ input: await whiten(file, w, h),
 // 2026-11-28 に記事用の人を足した：register（smile と think は別の絵）・office・gym・pet・farm・golf・recycle（この 6 つと dental は smile・think が同じ絵）
 // 絵は「mise & ひとふでノート」の POP 用の人物画（Canva の AI で作成。使ってよいことは運営者が確認済み）を
 // public/images/sns-people/<業種>-<表情>.webp に縮小してコピーしたもの。絵そのものは加工しない
+// 2026-12-05：cafe は緑のバンダナの女性が古い絵なので、ひとふでノートの相棒のキャラ（buddy/u1-idle・u2-thinking）に替えた（運営者の指示）。前の絵は cafe-old-*.webp
 // 記事の業種に合う人を 1 人出す。上から順に見て、最初に当てはまった業種にする。どれでもなければカフェの人
 export const PERSON_RULES = [
   ['hotel', /ホテル|旅館|宿泊|hotel|simphony/i],
