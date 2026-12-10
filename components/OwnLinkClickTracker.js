@@ -14,6 +14,7 @@ const SITES = [
   [/(^|\.)coconala\.com$/, 'coconala'],
   [/(^|\.)lancers\.jp$/, 'lancers'],
   [/(^|\.)crowdworks\.jp$/, 'crowdworks'],
+  [/^hitokoto\.mise-register\.com$/, 'hitofude'],
 ];
 
 function siteOf(url) {
