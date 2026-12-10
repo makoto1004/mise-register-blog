@@ -1509,3 +1509,14 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .rp-result { margin: 0; font-size: 1.1rem; }
 .rp-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
 @media (max-width: 400px) { .rp-face { width: 72px; } .rp-drawer { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* トップ：運営者のアプリの案内（2026-12-10） */
+.home-app { display: grid; grid-template-columns: 1fr; gap: 14px 24px; align-items: center; margin-top: 28px; padding: 20px 22px; background: #fff; border: 2px solid var(--accent); }
+.home-app-illust { width: 100%; max-width: 260px; height: auto; margin: 0 auto; display: block; }
+.home-app-label { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--accent); }
+.home-app h2 { margin: 4px 0 0; font-size: 1.3rem; font-weight: 800; line-height: 1.45; }
+.home-app-text { margin: 8px 0 0; font-size: 0.95rem; }
+.home-app-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 14px; }
+.home-app-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 24px; font-weight: 800; color: #fff; background: var(--accent); }
+.home-app-button:hover { text-decoration: none; filter: brightness(0.92); }
+@media (min-width: 640px) { .home-app { grid-template-columns: 220px minmax(0, 1fr); } }

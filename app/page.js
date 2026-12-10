@@ -65,6 +65,29 @@ export default function Home() {
 
       <JourneySteps large />
 
+      {/* 運営者が作ったお店のアプリの案内（2026-12-10 公開）。料金・回数は紹介記事にだけ書く */}
+      <section className="home-app" aria-labelledby="home-app-heading">
+        <img
+          className="home-app-illust"
+          src="/images/posts/hitofude-note-release-1.webp"
+          width={880}
+          height={660}
+          alt=""
+          loading="lazy"
+        />
+        <div>
+          <p className="home-app-label">お店のアプリを公開しました</p>
+          <h2 id="home-app-heading">「何て書こう？」に困ったら、<span style={{ whiteSpace: 'nowrap' }}>ひとふでノート</span></h2>
+          <p className="home-app-text">口コミの返信・SNS の投稿文・店頭の POP を、質問に答えるだけで作れます。無料で使えます。</p>
+          <div className="home-app-links">
+            <a href="https://hitokoto.mise-register.com" className="home-app-button">
+              無料で試す
+            </a>
+            <Link href="/posts/hitofude-note-release">できることを見る</Link>
+          </div>
+        </div>
+      </section>
+
       {/* はじめての人向けの「POS レジとは」（2026-12-01 運営者の希望。下書きは Codex、事実と言い回しを確かめて直した）。
           会社名・料金・数字は書かない。機能はアプリで違うので「〜ものが多い」で書く */}
       <section className="home-pos-intro" aria-labelledby="home-pos-intro-heading">
