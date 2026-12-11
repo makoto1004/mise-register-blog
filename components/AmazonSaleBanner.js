@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { SITE } from '@/lib/site';
 
 // Amazon のセールのバナー（アソシエイトの「コンテンツで使えるバナー画像」）
 // サイトはビルド時に作られるので、期間の判定は見ている人のブラウザで行う（期間が終われば自動で消える）
-// バナー画像は商標ガイドラインのため加工しない。リンクはアソシエイトのタグをつけて自分で作る
+// バナー画像は商標ガイドラインのため加工しない。広告リンクにするときは、管理画面で作った MyLink を url に書く
 // image が空のときは、画像なしの文字のリンクだけを出す（公式のバナー画像が手に入るまでの間）
 const SALE = {
   name: 'Amazon ブラックフライデー',
@@ -30,7 +29,6 @@ export default function AmazonSaleBanner() {
 
   if (!show) return null;
   const url = new URL(SALE.url);
-  if (SITE.amazonTag) url.searchParams.set('tag', SITE.amazonTag);
   return (
     <aside className="sale-banner" aria-label={SALE.name}>
       <p className="sale-banner-label">PR</p>

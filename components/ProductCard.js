@@ -1,6 +1,6 @@
 import AmazonButton from '@/components/AmazonButton';
 import AmazonLiveInfo from '@/components/AmazonLiveInfo';
-import { buildAmazonUrl } from '@/lib/site';
+import { buildAmazonUrl } from '@/lib/amazonLinks';
 import { getAmazonItem } from '@/lib/amazonItems';
 
 // 1 製品分の紹介カード（画像・概要・良い点・気になる点・Amazon ボタン）
