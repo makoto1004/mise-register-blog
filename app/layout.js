@@ -181,6 +181,11 @@ export default function RootLayout({ children }) {
                       お問い合わせ
                     </Link>
                   </li>
+                  <li>
+                    <Link href="/question-box" className="underline-link">
+                      開業の質問箱
+                    </Link>
+                  </li>
                   {/* AI無料POSレジ診断は受付を始めるまで出さない（押しても「準備中」だと行き止まりになるため） */}
                   {CONSULT_AVAILABLE && (
                     <li>
