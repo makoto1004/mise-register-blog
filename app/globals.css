@@ -535,6 +535,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .cons h4 { color: var(--cons); }
 
 .amazon-button {
+  position: relative; /* 計測用の画像（.service-pixel）をボタンの中に収める */
   display: block;
   text-align: center;
   background: var(--amazon);

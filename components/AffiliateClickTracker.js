@@ -9,6 +9,15 @@ import { sendGAEvent } from '@next/third-parties/google';
 
 // 広告の会社（リンク先のドメインから判断する）
 function networkOf(url) {
+  // バリューコマースの MyLink は、もとのリンク先（vc_url）で判断する
+  const original = /valuecommerce\.com$/.test(url.hostname) ? url.searchParams.get('vc_url') : null;
+  if (original) {
+    try {
+      return networkOf(new URL(original));
+    } catch {
+      // 読めない URL は、そのまま下で判断する
+    }
+  }
   const host = url.hostname;
   if (/amazon\.co\.jp$|amzn\.to$/.test(host)) return 'amazon';
   if (/rakuten\.co\.jp$/.test(host)) return 'rakuten';
