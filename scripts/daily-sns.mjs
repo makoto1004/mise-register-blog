@@ -338,6 +338,33 @@ export const PERSON_BY_SLUG = {
   'simple-shop-repair-buyback': 'recycle',
   'dental-clinic-pos': 'dental',
 };
+// 2026-12-13：業種ごとに人物を 2 人以上にして、記事ごとに入れ替える（運営者の指示）。
+// 足した絵は「mise & ひとふでノート」のひとことスタンプ用の新しいタッチの人物（public/pop/talk の genki-*・work-*）と、
+// 在庫アプリのログイン画面のスマホの女性（人だけを切り抜いたもの）。どれも笑顔なので smile 用だけに足す。think 用は今までの絵
+// 緑のバンダナの女性は、ひとふでノートの最新の版（public/pop/pic/p-cafe-smile・p-cafe-think）を cafe-bandana-* として候補に入れた（2026-12-13 運営者が OK）。古い版の cafe-old-* は使わない
+// 名前は public/images/sns-people/<名前>-<表情>.webp の <名前> の部分。ここにない業種・表情は <業種>-<表情>.webp の 1 人だけ
+export const PERSON_VARIANTS = {
+  cafe: { smile: ['cafe', 'cafe-bandana', 'cafe-genki', 'cafe-work', 'cafe-genki-m'], think: ['cafe', 'cafe-bandana'] },
+  bakery: { smile: ['bakery', 'bakery-genki', 'bakery-work'] },
+  florist: { smile: ['florist', 'florist-genki', 'florist-work'] },
+  salon: { smile: ['salon', 'salon-genki', 'salon-work', 'salon-genki-m', 'salon-nail'] },
+  izakaya: { smile: ['izakaya', 'izakaya-genki', 'izakaya-genki-m'] },
+  relax: { smile: ['relax', 'relax-genki'] },
+  'kitchen-car': { smile: ['kitchen-car', 'kitchen-car-genki-m'] },
+  farm: { smile: ['farm', 'farm-genki'] },
+  sweets: { smile: ['sweets', 'sweets-wagashi'] },
+  register: { smile: ['register', 'register-phone'] },
+};
+export const personNames = (genre, mood) => PERSON_VARIANTS[genre]?.[mood] ?? [genre];
+// slug から決まる数（FNV-1a）。同じ記事なら毎回同じ人になる
+function slugHash(s) {
+  let h = 0x811c9dc5;
+  for (const ch of String(s)) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
+}
 export function personFor(post) {
   const d = post.data ?? {};
   const fixed = PERSON_BY_SLUG[post.slug];
@@ -345,7 +372,9 @@ export function personFor(post) {
   const text = [d.category, ...(d.tags ?? []).map((t) => `#${t}#`), post.slug, d.title].filter(Boolean).join(' ');
   const genre = fixed ?? PERSON_RULES.find(([, re]) => re.test(text))?.[0] ?? 'cafe';
   const mood = THINK_RULE.test(text) ? 'think' : 'smile';
-  return { genre, mood, file: path.join(ROOT, 'public', 'images', 'sns-people', `${genre}-${mood}.webp`) };
+  const names = personNames(genre, mood);
+  const name = names[slugHash(post.slug ?? '') % names.length];
+  return { genre, mood, name, file: path.join(ROOT, 'public', 'images', 'sns-people', `${name}-${mood}.webp`) };
 }
 // 人物画を boxW×boxH の中に縦横比を保って収める（背景はもとから透明）。alignX で左右、alignY で上下の寄せ方を決める
 async function placePerson(post, boxW, boxH, x, y, { alignX = 'center', alignY = 'bottom' } = {}) {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fitTitle, claudeEnv, buildXText, buildCaption, buildReelCaption, templateTalk, normalizeTalk, readTalkFromFiles, buildPrompt, xLength, personFor, PERSON_RULES, PERSON_BY_SLUG } from '../scripts/daily-sns.mjs';
+import { fitTitle, claudeEnv, buildXText, buildCaption, buildReelCaption, templateTalk, normalizeTalk, readTalkFromFiles, buildPrompt, xLength, personFor, PERSON_RULES, PERSON_BY_SLUG, PERSON_VARIANTS, personNames } from '../scripts/daily-sns.mjs';
 
 // ---- SNS の画像の人物（2026-11-28 にマスコットから差し替え） ----
 const p = (slug, category, tags = [], title = '') => personFor({ slug, data: { category, tags, title } });
@@ -62,6 +62,45 @@ test('対応表のどの業種・表情にも、人物画のファイルがあ�
   for (const genre of new Set(['cafe', ...PERSON_RULES.map(([g]) => g), ...Object.values(PERSON_BY_SLUG)]))
     for (const mood of ['smile', 'think'])
       assert.ok(fs.existsSync(path.join('public', 'images', 'sns-people', `${genre}-${mood}.webp`)), `${genre}-${mood}`);
+});
+
+test('入れ替えの候補の人物画は、ファイルが全部ある', () => {
+  for (const [genre, moods] of Object.entries(PERSON_VARIANTS))
+    for (const [mood, names] of Object.entries(moods))
+      for (const name of names)
+        assert.ok(fs.existsSync(path.join('public', 'images', 'sns-people', `${name}-${mood}.webp`)), `${genre}: ${name}-${mood}`);
+});
+
+test('同じ記事なら、毎回同じ人になる', () => {
+  for (const slug of ['cafe-cashless', 'bakery-pos', 'salon-nail-pos', 'register-closing'])
+    for (const cat of ['cafe', 'bakery', 'salon', 'devices']) {
+      const a = p(slug, cat), b = p(slug, cat);
+      assert.equal(a.file, b.file);
+      assert.equal(a.name, b.name);
+    }
+});
+
+test('業種の中で、記事ごとに人が入れ替わる（候補の全員が出る）', () => {
+  const cases = [['cafe', 'cafe', 'smile'], ['cafe', 'cafe', 'think', ['トラブル対応']], ['bakery', 'bakery', 'smile'], ['salon', 'salon', 'smile'], ['register', 'devices', 'smile']];
+  for (const [genre, cat, mood, tags = []] of cases) {
+    const seen = new Set();
+    for (let i = 0; i < 200; i++) {
+      const r = p(`${cat}-article-${i}`, cat, tags);
+      assert.equal(r.genre, genre);
+      assert.equal(r.mood, mood);
+      seen.add(r.name);
+    }
+    assert.deepEqual([...seen].sort(), [...personNames(genre, mood)].sort(), `${genre}-${mood}`);
+  }
+});
+
+test('人物の候補は、業種ごとに 2 人以上（笑顔）。古い初期の絵は入れない', () => {
+  for (const genre of ['cafe', 'bakery', 'florist', 'salon', 'izakaya', 'relax', 'kitchen-car', 'farm', 'sweets', 'register'])
+    assert.ok(personNames(genre, 'smile').length >= 2, genre);
+  for (const moods of Object.values(PERSON_VARIANTS))
+    for (const names of Object.values(moods)) assert.ok(!names.includes('cafe-old'), '古い版の cafe-old は使わない');
+  // 候補が 1 人の業種は、今までどおり <業種>-<表情>.webp
+  assert.deepEqual(personNames('hotel', 'smile'), ['hotel']);
 });
 
 test('「役立つ」カルーセルの短い見出しは、X に多めに入れられる（280 以内）', () => {
