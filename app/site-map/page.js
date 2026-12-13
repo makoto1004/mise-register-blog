@@ -101,6 +101,11 @@ export default function SiteMapPage() {
         <h2>そのほかのページ</h2>
         <ul>
           <li>
+            <Link href="/question-box" className="underline-link">
+              開業の質問箱
+            </Link>
+          </li>
+          <li>
             <Link href="/templates" className="underline-link">
               お店のテンプレート
             </Link>
