@@ -206,6 +206,17 @@ export default function RootLayout({ children }) {
                       お店のテンプレート
                     </Link>
                   </li>
+                  {/* 運営者のアプリ（2026-12-17）：名前で探す人を増やすため、全ページからたどれるようにする */}
+                  <li>
+                    <a
+                      href="https://hitokoto.mise-register.com"
+                      className="underline-link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      お店の文章アプリ「ひとふでノート」
+                    </a>
+                  </li>
                   <li>
                     <Link href="/site-map" className="underline-link">
                       サイトマップ
