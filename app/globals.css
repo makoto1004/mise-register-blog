@@ -847,6 +847,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 /* お問い合わせ・ご意見 */
 .feedback-box { margin: 24px 0 0; padding: 14px 18px; background: var(--surface); font-size: 0.85rem; }
 .feedback-box p { margin: 0; }
+.feedback-box .question-box-lead { margin-top: 8px; }
 .contact-frame { width: 100%; min-height: 1150px; border: 1px solid var(--line); background: #fff; }
 
 .service-banner-link { display: block; margin-bottom: 10px; }
