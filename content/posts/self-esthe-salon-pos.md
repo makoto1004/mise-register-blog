@@ -1,7 +1,7 @@
 ---
 title: セルフ脱毛・セルフエステのPOSレジ｜回数券・月額・予約の会計
-date: 2026-12-23
-publishedAt: 2026-12-23T12:00
+date: 2026-12-27
+publishedAt: 2026-12-27T12:00
 category: salon
 order: 51
 tags: [セルフ脱毛, セルフエステ, サロン, POSレジ, 回数券, 月額制, 予約管理, Square, Airレジ, STORES 予約]

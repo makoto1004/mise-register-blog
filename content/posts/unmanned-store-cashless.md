@@ -1,7 +1,7 @@
 ---
 title: 無人販売所のキャッシュレス決済｜料金箱・QRコード・セルフレジの選び方
-date: 2026-12-21
-publishedAt: 2026-12-21T12:00
+date: 2026-12-24
+publishedAt: 2026-12-24T12:00
 category: industries
 order: 45
 tags: [無人販売所, 無人店舗, キャッシュレス決済, QRコード決済, セルフレジ, 料金箱, 防犯カメラ]
