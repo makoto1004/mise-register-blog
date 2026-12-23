@@ -40,7 +40,7 @@ const MISTAKE_LABEL = { items: '商品の打ち方', service: '店内・持ち�
 const STEP_LABEL = { ring: '商品を打つ', tender: '預かりを入れる', change: 'お釣りを渡す', cashless: 'カード・QR', done: 'お会計完了' };
 
 // 場面の絵でカウンター（手前）が始まる高さ（上からの %）。お客さんの下半身をカウンターでかくすのに使う
-const COUNTER_TOP = { cafe: 73, kitchencar: 71, zakka: 71.5 };
+const COUNTER_TOP = { cafe: 73, kitchencar: 71, zakka: 71.5, salon: 72, apparel: 72 };
 
 // お金の絵の色と大きさ（架空の図柄。実物のお札・硬貨の模様や色はまねず、金額の字・色・大きさで見分ける）
 const BILL_STYLE = { 10000: '#c9b2d9', 5000: '#f1b58a', 1000: '#9fd0b0' };
@@ -135,7 +135,7 @@ function couponWords(shopId, coupon) {
 }
 
 function orderWords(shopId, order, customer, mode) {
-  // 税率と割引モードでは、店内か持ち帰りと、クーポンも言う（キッチンカーは持ち帰りだけ・雑貨はどちらもない）
+  // 税率と割引モードでは、店内か持ち帰りと、クーポンも言う（キッチンカーは持ち帰りだけ・雑貨・美容院・アパレルはどちらもない）
   const where = mode === 'tax' && SHOPS[shopId].services.length > 1 ? `${SERVICE_LABEL[order.service]}で、` : '';
   const list = order.items.map((it) => `${nameOf(shopId, it.id)}${it.qty > 1 ? `を ${it.qty} つ` : ''}`).join('と');
   const last = order.items[order.items.length - 1];
@@ -320,7 +320,7 @@ export default function RegisterPractice() {
   const order = orders[n];
   const customer = customers[n];
   const taxMode = mode === 'tax';
-  // 店が持ち帰りだけなら、選ばなくても持ち帰り。雑貨は店内・持ち帰りがない
+  // 店が持ち帰りだけなら、選ばなくても持ち帰り。雑貨・美容院・アパレルは店内・持ち帰りがない
   const services = shopId ? SHOPS[shopId].services : [];
   const effService = services.length === 1 ? services[0] : service;
   const ringTotal = shopId ? Object.entries(rung).reduce((s, [id, q]) => s + SHOPS[shopId].items.find((x) => x.id === id).price * q, 0) : 0;
@@ -540,7 +540,7 @@ export default function RegisterPractice() {
         </div>
         {taxMode && (
           <p className="rp-note">
-            ※ 練習のため、税込みの値段は店内でも持ち帰りでも同じにしています。食べ物・飲み物（お酒を除く）は持ち帰りが 8%（軽減税率）、店内が 10%、雑貨は 10% です。
+            ※ 練習のため、税込みの値段は店内でも持ち帰りでも同じにしています。食べ物・飲み物（お酒を除く）は持ち帰りが 8%（軽減税率）、店内が 10%、雑貨・美容院・アパレルは 10% です。
           </p>
         )}
         <p className="rp-note">※ サンプル用の架空の画面です。実際のレジの画面とは違います。</p>

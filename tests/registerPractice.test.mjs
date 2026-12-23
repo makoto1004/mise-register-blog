@@ -26,8 +26,8 @@ import {
 
 // レジ練習ゲームの計算（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）
 
-test('お店は 3 つで、6 品ずつ。値段は 10 円単位の税込', () => {
-  assert.deepEqual(Object.keys(SHOPS), ['cafe', 'kitchencar', 'zakka'])
+test('お店は 5 つで、6 品ずつ。値段は 10 円単位の税込', () => {
+  assert.deepEqual(Object.keys(SHOPS), ['cafe', 'kitchencar', 'zakka', 'salon', 'apparel'])
   for (const shop of Object.values(SHOPS)) {
     assert.equal(shop.items.length, 6)
     for (const it of shop.items) {
@@ -143,7 +143,7 @@ test('カード・QR で払う人の言い方：スマホの人は「スマホ�
   assert.equal(cashlessWord(undefined), 'カード')
 })
 
-test('商品の絵は店ごとに 6 枚（18 枚）あり、ファイル名の番号が SHOPS の並び順と合う', () => {
+test('商品の絵は店ごとに 6 枚（30 枚）あり、ファイル名の番号が SHOPS の並び順と合う', () => {
   let count = 0
   for (const [shopId, shop] of Object.entries(SHOPS)) {
     shop.items.forEach((it, i) => {
@@ -156,7 +156,7 @@ test('商品の絵は店ごとに 6 枚（18 枚）あり、ファイル名の�
     assert.ok(!existsSync(new URL(`../public/images/practice/item-${shopId}-${shop.items.length + 1}.webp`, import.meta.url)))
     assert.ok(existsSync(new URL(`../public/images/practice/bg-${shopId}.webp`, import.meta.url)), `bg-${shopId}.webp がない`)
   }
-  assert.equal(count, 18)
+  assert.equal(count, 30)
   assert.throws(() => itemImagePath('cafe', 'nothing'))
 })
 // ---- 星・ランク・自己ベスト（2026-12-24 v2）----
@@ -214,4 +214,45 @@ test('秒数：隠れていた時間は引く。マイナスにはならない',
   assert.equal(activeSeconds(0, 30000, 20000), 10)
   assert.equal(activeSeconds(1000, 1400, 0), 0)
   assert.equal(activeSeconds(0, 5000, 9000), 0)
+})
+
+// ---- 美容院とアパレル（2026-12-24）----
+test('美容院とアパレル：品の名前と並び（絵の番号 item-<店>-1〜6 の順）', () => {
+  assert.equal(SHOPS.salon.label, '美容院')
+  assert.equal(SHOPS.apparel.label, 'アパレル')
+  assert.deepEqual(SHOPS.salon.items.map((it) => it.name), ['カット', 'カラー', 'トリートメント', 'ヘッドスパ', 'シャンプー', 'ヘアオイル'])
+  assert.deepEqual(SHOPS.apparel.items.map((it) => it.name), ['Tシャツ', 'シャツ', 'デニムパンツ', 'ワンピース', 'ストール', 'キャップ'])
+  assert.deepEqual(SHOPS.salon.services, [])
+  assert.deepEqual(SHOPS.apparel.services, [])
+})
+
+test('美容院のカットなどのメニューは、注文で 2 つにならない。店販とアパレルは 2 つもある', () => {
+  const rng = makeRng(11)
+  let salonTwo = 0
+  let apparelTwo = 0
+  for (let i = 0; i < 600; i++) {
+    for (const it of makeOrder('salon', rng).items) {
+      const single = SHOPS.salon.items.find((x) => x.id === it.id).single
+      if (single) assert.equal(it.qty, 1, it.id)
+      else if (it.qty === 2) salonTwo++
+    }
+    if (makeOrder('apparel', rng).items.some((it) => it.qty === 2)) apparelTwo++
+  }
+  assert.ok(salonTwo > 0 && apparelTwo > 0)
+})
+
+test('美容院とアパレルの現金の預かりは、合計が 1 万円を超えても合計以上', () => {
+  const rng = makeRng(5)
+  for (let i = 0; i < 400; i++) {
+    for (const shopId of ['salon', 'apparel']) {
+      const o = makeOrder(shopId, rng, 'cash')
+      assert.equal(o.total, orderTotal(shopId, o.items))
+      assert.ok(o.pay.tendered >= o.total, `${shopId} ${o.total} ${o.pay.tendered}`)
+    }
+  }
+})
+
+test('自己ベストの名前は美容院とアパレルでも店ごとに別', () => {
+  assert.notEqual(bestKey('salon'), bestKey('apparel'))
+  assert.notEqual(bestKey('salon', 'tax'), bestKey('salon'))
 })
