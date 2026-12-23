@@ -1523,7 +1523,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .rp-rung li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.25rem 0.5rem; min-height: 2.4rem; background: #fff; border-radius: 8px; font-size: 0.9rem; }
 .rp-rung .rp-rung-empty { color: var(--muted); font-size: 0.85rem; background: transparent; }
 .rp-rung-yen { font-variant-numeric: tabular-nums; }
-.rp-minus { width: 2.2rem; height: 2.2rem; flex: none; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; font-size: 1.1rem; }
+.rp-minus { min-width: 44px; min-height: 44px; flex: none; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; font-size: 1.1rem; }
 .rp-total { display: flex; justify-content: space-between; margin: 0; padding-top: 0.4rem; border-top: 2px solid #d8cbb9; font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .rp-screen { margin: 0; padding: 0.6rem 0.8rem; background: #2f2725; color: #fff; border-radius: 10px; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rp-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; max-width: 18rem; }
@@ -1552,7 +1552,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .rp-tray-money { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; min-height: 2.6rem; }
 .rp-tray-chip { display: inline-flex; align-items: center; gap: 0.2rem; animation: rp-drop 0.2s ease-out; }
 .rp-tray-chip.bill .rp-bill-svg { width: 64px; }
-.rp-tray-chip.coin .rp-coin-svg { width: 30px; height: 30px; }
+.rp-tray-chip.coin .rp-coin-svg { width: 36px; height: 36px; }
 .rp-tray-count { font-weight: 700; font-size: 0.9rem; }
 @keyframes rp-drop { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -1585,6 +1585,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
   .rp-pos-body { padding: 0.5rem; }
   .rp-item-pic { width: 52px; height: 52px; }
   .rp-item-name { font-size: 0.75rem; letter-spacing: -0.02em; }
+  /* 何も言っていないときは、吹き出しとレジの間をつめる */
+  .rp-feedback.is-empty { min-height: 0; margin-top: -0.75rem; }
+  .rp-scene-customer { height: 90%; bottom: 0; }
+  /* 右下の「上へ」ボタンが小銭や注意書きに重ならないように */
+  .rp { padding-bottom: 4.5rem; }
   .rp-drawer-coins { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {

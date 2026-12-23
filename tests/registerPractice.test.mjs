@@ -10,6 +10,7 @@ import {
   cashlessWord,
   makeRng,
   makeOrder,
+  itemImagePath,
   orderTotal,
   changeFor,
   drawerSum,
@@ -134,4 +135,21 @@ test('カード・QR で払う人の言い方：スマホの人は「スマホ�
   assert.equal(cashlessWord('phone'), 'スマホ')
   assert.equal(cashlessWord('card'), 'カード')
   assert.equal(cashlessWord(undefined), 'カード')
+})
+
+test('商品の絵は店ごとに 6 枚（18 枚）あり、ファイル名の番号が SHOPS の並び順と合う', () => {
+  let count = 0
+  for (const [shopId, shop] of Object.entries(SHOPS)) {
+    shop.items.forEach((it, i) => {
+      const p = itemImagePath(shopId, it.id)
+      assert.equal(p, `/images/practice/item-${shopId}-${i + 1}.webp`)
+      assert.ok(existsSync(new URL(`../public${p}`, import.meta.url)), `public${p} がない`)
+      count++
+    })
+    // 余分な番号の絵がない（並びがずれていない）
+    assert.ok(!existsSync(new URL(`../public/images/practice/item-${shopId}-${shop.items.length + 1}.webp`, import.meta.url)))
+    assert.ok(existsSync(new URL(`../public/images/practice/bg-${shopId}.webp`, import.meta.url)), `bg-${shopId}.webp がない`)
+  }
+  assert.equal(count, 18)
+  assert.throws(() => itemImagePath('cafe', 'nothing'))
 })

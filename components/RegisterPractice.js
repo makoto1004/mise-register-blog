@@ -14,6 +14,7 @@ import {
   drawerSum,
   checkItems,
   checkChange,
+  itemImagePath,
 } from '@/lib/registerPractice';
 
 // レジ練習ゲーム（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）。
@@ -26,7 +27,7 @@ const MISTAKE_LABEL = { items: '商品の打ち方', method: '支払い方法', 
 const STEP_LABEL = { ring: '商品を打つ', tender: '預かりを入れる', change: 'お釣りを渡す', cashless: 'カード・QR', done: 'お会計完了' };
 
 // 場面の絵でカウンター（手前）が始まる高さ（上からの %）。お客さんの下半身をカウンターでかくすのに使う
-const COUNTER_TOP = { cafe: 71.5, kitchencar: 71, zakka: 68.5 };
+const COUNTER_TOP = { cafe: 73, kitchencar: 71, zakka: 71.5 };
 
 // お金の絵の色と大きさ（架空の図柄。実物のお札・硬貨の模様や色はまねず、金額の字・色・大きさで見分ける）
 const BILL_STYLE = { 10000: '#c9b2d9', 5000: '#f1b58a', 1000: '#9fd0b0' };
@@ -41,11 +42,6 @@ const COIN_STYLE = {
 
 function nameOf(shopId, id) {
   return SHOPS[shopId].items.find((x) => x.id === id)?.name ?? id;
-}
-
-function itemImage(shopId, id) {
-  const i = SHOPS[shopId].items.findIndex((x) => x.id === id);
-  return `/images/practice/item-${shopId}-${i + 1}.webp`;
 }
 
 function orderWords(shopId, order, customer) {
@@ -338,7 +334,7 @@ export default function RegisterPractice() {
         <p className="rp-bubble">{orderWords(shopId, order, customer)}</p>
       </div>
 
-      <p className={`rp-feedback${face === 'think' ? ' is-miss' : ''}`} role="status" aria-live="polite">
+      <p className={`rp-feedback${face === 'think' ? ' is-miss' : ''}${feedback ? '' : ' is-empty'}`} role="status" aria-live="polite">
         {feedback}
       </p>
 
@@ -356,7 +352,7 @@ export default function RegisterPractice() {
                   {items.map((it) => (
                     <button key={it.id} type="button" className="rp-item" onClick={() => addItem(it.id, 1)}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- 小さな静止画のため */}
-                      <img src={itemImage(shopId, it.id)} alt="" className="rp-item-pic" width="128" height="128" />
+                      <img src={itemImagePath(shopId, it.id)} alt="" className="rp-item-pic" width="128" height="128" />
                       <span className="rp-item-name">{it.name}</span>
                       <span className="rp-price">{yen(it.price)}</span>
                     </button>
@@ -476,7 +472,7 @@ export default function RegisterPractice() {
             </div>
           </div>
           <div className="rp-tray" aria-label="渡すお金">
-            <p className="rp-tray-sum">渡すお金：{given ? yen(given) : 'まだありません'}</p>
+            <p className="rp-tray-sum" aria-live="polite">渡すお金：{given ? yen(given) : 'まだありません'}</p>
             <div className="rp-tray-money">
               {Object.entries(counts)
                 .sort((a, b) => Number(b[0]) - Number(a[0]))
