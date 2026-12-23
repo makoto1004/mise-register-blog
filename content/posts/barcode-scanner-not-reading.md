@@ -10,7 +10,7 @@ description: バーコードリーダーが反応しない、一部の商品だ�
 reviewNotes:
   - 入力モード（IME）と Caps Lock の記述は、パソコン（Windows）で使う場合の RECORE の案内にもとづく。iPad の場合は POS アプリの公式の案内を確認する
   - バーコードが読めない原因の一覧は、Barcodes, Inc. の記事（2015年）にもとづく。古い記事であることを本文に書いている
-  - 4 コマ漫画（-2.webp）は 2026-12-23 に Canva で作成。人物 MAHeg5Zs7Ck・MAHegwxdMfA・MAHegxfQOas・MAHeg4FeK3w（見本は ひとふでノートの p-sns-register-hair-b）、背景 MAHegzspNi0、レジのタブレット MAHegzW7kcg。セリフは本文の「一部の商品だけ読めない→傷・汚れ・しわ」「手で入力して会計し、営業後に貼り替える」にもとづく
+  - 4 コマ漫画（-2.webp）は 2026-12-23 に Canva で作成。人物 MAHeg5Zs7Ck・MAHegwxdMfA・MAHegxfQOas・MAHeg4FeK3w（見本は ひとふでノートの p-sns-register-hair-b）、背景 MAHegzspNi0、レジのタブレット MAHeg3UqMOA（12/23 人物と同じ線画のタッチ・画面が人物の側を向く角度に描き直し）。セリフは本文の「一部の商品だけ読めない→傷・汚れ・しわ」「手で入力して会計し、営業後に貼り替える」にもとづく
 products:
   - name: 有線（USB）のバーコードリーダー（予備）
     keyword: バーコードリーダー USB 有線 2次元
