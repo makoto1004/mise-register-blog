@@ -52,7 +52,7 @@ export default function SiteMapPage() {
         <ul className="map-journey map-try">
           <li>
             <Link href="/cafe-tour" className="underline-link">
-              絵本のように歩くカフェ
+              お店の中を見てまわろう｜カフェ編
             </Link>
             <span className="map-category">架空のカフェの中を、5 つの場面で見て回れます</span>
           </li>
