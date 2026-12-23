@@ -1604,6 +1604,26 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .rp-result-inner p { margin: 0; }
 .rp-result { margin: 0; font-size: 1.1rem; }
 .rp-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
+/* 遊び方（基本／税率と割引）の選択と、税率・割引のボタン（2026-12-24 v2 Task 3） */
+.rp-modes { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.rp-mode { flex: 1 1 14rem; display: grid; gap: 0.3rem; padding: 1rem; text-align: left; border: 2px solid var(--accent); border-radius: 12px; background: var(--bg); color: var(--text); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.rp-mode:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12); }
+.rp-mode-name { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
+.rp-mode-desc { font-size: 0.9rem; line-height: 1.5; }
+.rp-options { display: grid; gap: 0.5rem; padding: 0.5rem; background: #fffaf2; border: 1px solid #e2d6c6; border-radius: 10px; }
+.rp-option-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.rp-option-label { font-size: 0.8rem; font-weight: 700; color: var(--muted); min-width: 4.5rem; }
+.rp-option { min-height: 44px; padding: 0 0.7rem; border: 1px solid var(--accent); border-radius: 10px; background: #fff; color: var(--accent); font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+.rp-option[aria-pressed='true'] { background: var(--accent); color: #fff; }
+.rp-option-fixed { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.rp-rung-ops { display: flex; align-items: center; gap: 0.3rem; }
+.rp-yen-pick { min-height: 44px; padding: 0 0.5rem; border: 1px solid var(--accent); border-radius: 8px; background: #fff; color: var(--accent); font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+.rp-yen-pick[aria-pressed='true'] { background: var(--accent); color: #fff; }
+.rp-subtotal { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rp-tax-box { display: grid; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); }
+.rp-tax-box .rp-receipt-line { margin: 0; display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.rp-receipt-practice, .rp-receipt-mark { margin: 0; font-size: 0.7rem; color: var(--muted); text-align: center; }
+.rp-tax-row { font-size: 0.8rem; }
 @media (max-width: 480px) {
   .rp { padding: 0.75rem; }
   .rp-pos { padding: 8px; border-radius: 16px; }
@@ -1619,8 +1639,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 }
 @media (prefers-reduced-motion: reduce) {
   .rp-scene-customer, .rp-receipt, .rp-tray-chip, .rp-terminal-wave { animation: none; }
-  .rp-shop, .rp-item, .rp-money { transition: none; }
-  .rp-shop:hover { transform: none; }
+  .rp-shop, .rp-item, .rp-money, .rp-mode { transition: none; }
+  .rp-shop:hover, .rp-mode:hover { transform: none; }
 }
 
 /* トップ：運営者のアプリの案内（2026-12-10） */

@@ -21,7 +21,13 @@ import {
   isNewBest,
   isValidBest,
   activeSeconds,
+  SERVICE_LABEL,
+  makeTaxOrder,
+  orderBreakdown,
+  taxLines,
+  taxRateFor,
 } from '@/lib/registerPractice';
+import { taxBreakdown } from '@/lib/registerTax';
 
 // レジ練習ゲーム（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）。
 // 見た目は 2026-12-24 の設計メモ（docs/superpowers/specs/2026-12-24-register-game-v2-design.md）で新しくした：
@@ -29,7 +35,8 @@ import {
 // ブラウザの中だけで動き、何も保存しない。Google アナリティクスには「始めた・終わった」だけを送る
 const ROUND = 5;
 const yen = (n) => `${n.toLocaleString('ja-JP')}円`;
-const MISTAKE_LABEL = { items: '商品の打ち方', method: '支払い方法', tender: '預かりの金額', change: 'お釣りの渡し方' };
+const MODES = { basic: '基本', tax: '税率と割引' };
+const MISTAKE_LABEL = { items: '商品の打ち方', service: '店内・持ち帰り', discount: '割引', method: '支払い方法', tender: '預かりの金額', change: 'お釣りの渡し方' };
 const STEP_LABEL = { ring: '商品を打つ', tender: '預かりを入れる', change: 'お釣りを渡す', cashless: 'カード・QR', done: 'お会計完了' };
 
 // 場面の絵でカウンター（手前）が始まる高さ（上からの %）。お客さんの下半身をカウンターでかくすのに使う
@@ -48,7 +55,6 @@ const COIN_STYLE = {
 
 // ---- 保存（localStorage）と効果音（Web Audio）。どちらも使えないときは何もしない ----
 const SOUND_KEY = 'register-practice-sound';
-const MODE = 'basic'; // 今は基本モードだけ（自己ベストは店ごと・モードごと）
 
 function readStore(key) {
   try {
@@ -66,9 +72,9 @@ function writeStore(key, value) {
     return false;
   }
 }
-function readBest(shopId) {
+function readBest(shopId, mode) {
   try {
-    const b = JSON.parse(readStore(bestKey(shopId, MODE)) ?? 'null');
+    const b = JSON.parse(readStore(bestKey(shopId, mode)) ?? 'null');
     return isValidBest(b) ? b : null; // 壊れた値は無いものとして扱う
   } catch {
     return null;
@@ -123,12 +129,19 @@ function nameOf(shopId, id) {
   return SHOPS[shopId].items.find((x) => x.id === id)?.name ?? id;
 }
 
-function orderWords(shopId, order, customer) {
-  const list = order.items.map((it) => `${nameOf(shopId, it.id)}${it.qty > 1 ? `を ${it.qty} つ` : ''}`).join('と');
+function couponWords(shopId, coupon) {
+  if (!coupon) return '';
+  return coupon.type === 'percent' ? '10%オフのクーポンを使います。' : `50円引きの券を${nameOf(shopId, coupon.id)}に使います。`;
+}
+
+function orderWords(shopId, order, customer, mode) {
+  // 税率と割引モードでは、店内か持ち帰りと、クーポンも言う（キッチンカーは持ち帰りだけ・雑貨はどちらもない）
+  const where = mode === 'tax' && SHOPS[shopId].services.length > 1 ? `${SERVICE_LABEL[order.service]}で、` : '';
+  const list =order.items.map((it) => `${nameOf(shopId, it.id)}${it.qty > 1 ? `を ${it.qty} つ` : ''}`).join('と');
   const last = order.items[order.items.length - 1];
   const pay = order.pay.method === 'cash' ? (order.pay.tendered === order.total ? 'ちょうどで払います' : `${yen(order.pay.tendered)}で`) : `${cashlessWord(customer)}で払います`;
   // 最後の品が 1 つのときは「〜をください」（2 つ以上は「〜を 2 つください」）
-  return `${list}${last.qty > 1 ? '' : 'を'}ください。${pay}`;
+  return `${where}${list}${last.qty > 1 ? '' : 'を'}ください。${mode === 'tax' ? couponWords(shopId, order.coupon) : ''}${pay}`;
 }
 
 // お札・小銭の絵（SVG）。「練習用」の字を入れ、本物に見えないようにする
@@ -160,27 +173,57 @@ function Money({ value }) {
   );
 }
 
+// 率ごとの合計（税込）と内消費税。品のない率は出さない
+function TaxRows({ bd }) {
+  return [8, 10]
+    .filter((r) => bd.byRate[r].subtotal > 0)
+    .map((r) => (
+      <p key={r} className="rp-receipt-line rp-tax-row">
+        <span>{r}%対象 {yen(bd.byRate[r].subtotal)}</span>
+        <span>（内消費税 {yen(bd.byRate[r].tax)}）</span>
+      </p>
+    ));
+}
+
 // 会計のあとに出てくるレシート
-function Receipt({ shopId, order, customer }) {
+function Receipt({ shopId, order, customer, mode }) {
+  const bd = mode === 'tax' ? orderBreakdown(shopId, order) : null;
+  const reduced = bd && bd.lines.some((l) => l.rate === 8); // ※ は軽減税率（8%）の品
   return (
     <div className="rp-receipt-slot">
       <div className="rp-receipt" aria-label="レシート">
         <p className="rp-receipt-shop">SAMPLE {SHOPS[shopId].label}</p>
+        {bd && <p className="rp-receipt-practice">練習用のレシート</p>}
         <ul>
           {order.items.map((it) => (
             <li key={it.id}>
               <span>
                 {nameOf(shopId, it.id)}
                 {it.qty > 1 ? ` ×${it.qty}` : ''}
+                {bd && taxRateFor(shopId, order.service) === 8 ? ' ※' : ''}
               </span>
               <span>{yen(SHOPS[shopId].items.find((x) => x.id === it.id).price * it.qty)}</span>
             </li>
           ))}
         </ul>
+        {bd && bd.discountYen > 0 && (
+          <>
+            <p className="rp-receipt-line">
+              <span>小計</span>
+              <span>{yen(bd.subtotal)}</span>
+            </p>
+            <p className="rp-receipt-line">
+              <span>{order.coupon.type === 'percent' ? '10%オフクーポン' : '50円引き券'}</span>
+              <span>−{yen(bd.discountYen)}</span>
+            </p>
+          </>
+        )}
         <p className="rp-receipt-total">
           <span>合計</span>
           <span>{yen(order.total)}</span>
         </p>
+        {bd && <TaxRows bd={bd} />}
+        {reduced && <p className="rp-receipt-mark">※ は軽減税率（8%）の対象です</p>}
         {order.pay.method === 'cash' ? (
           <>
             <p className="rp-receipt-line">
@@ -205,7 +248,10 @@ function Receipt({ shopId, order, customer }) {
 }
 
 export default function RegisterPractice() {
+  const [mode, setMode] = useState(null); // 'basic'（基本）か 'tax'（税率と割引）。最初に選ぶ
   const [shopId, setShopId] = useState(null);
+  const [service, setService] = useState(null); // 税率と割引モード：レジで選んだ 'eat' か 'takeout'
+  const [discount, setDiscount] = useState(null); // 税率と割引モード：{type:'percent'} か {type:'yen', id}（50 円引きを使う品）
   const [n, setN] = useState(0); // 何人目か（0 から）
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]); // この回のお客さん役（6 人から 5 人）
@@ -250,8 +296,8 @@ export default function RegisterPractice() {
   }, [finished]);
 
   useEffect(() => {
-    if (!shopId) setBests(Object.fromEntries(Object.keys(SHOPS).map((id) => [id, readBest(id)])));
-  }, [shopId]);
+    if (mode && !shopId) setBests(Object.fromEntries(Object.keys(SHOPS).map((id) => [id, readBest(id, mode)])));
+  }, [shopId, mode]);
 
   const soundButton = (
     <button type="button" className="rp-sound" onClick={toggleSound} aria-pressed={soundOn}>
@@ -273,16 +319,27 @@ export default function RegisterPractice() {
 
   const order = orders[n];
   const customer = customers[n];
+  const taxMode = mode === 'tax';
+  // 店が持ち帰りだけなら、選ばなくても持ち帰り。雑貨は店内・持ち帰りがない
+  const services = shopId ? SHOPS[shopId].services : [];
+  const effService = services.length === 1 ? services[0] : service;
   const ringTotal = shopId ? Object.entries(rung).reduce((s, [id, q]) => s + SHOPS[shopId].items.find((x) => x.id === id).price * q, 0) : 0;
+  // 税率と割引モード：今打っている品と選んだ割引から出す（率は割引の額に関係しないので、店内か持ち帰りが未選択でも合計は出る）
+  const ringTax = (() => {
+    if (!taxMode || !shopId) return null;
+    const ls = taxLines(shopId, Object.entries(rung).map(([id, qty]) => ({ id, qty })), effService);
+    const d = discount?.type === 'percent' ? { type: 'percent', value: 10 } : discount?.type === 'yen' ? { type: 'yen', value: 50, lineIndex: ls.findIndex((l) => l.id === discount.id) } : undefined;
+    return { subtotal: ringTotal, ...taxBreakdown(ls, d) };
+  })();
   const change = order && step !== 'ring' && tenderText ? changeFor(order.total, Number(tenderText)) : null;
 
-  function start(id) {
+  function start(id, m = mode) {
     const rng = makeRng(Date.now() % 2147483647);
     setShopId(id);
     // 先にお客さん役を選び、その人の持ち物に合った払い方で注文を作る
     const people = pickCustomers(rng, ROUND);
     setCustomers(people);
-    setOrders(people.map((c) => makeOrder(id, rng, CUSTOMER_PAY[c])));
+    setOrders(people.map((c) => (m === 'tax' ? makeTaxOrder(id, rng, CUSTOMER_PAY[c]) : makeOrder(id, rng, CUSTOMER_PAY[c]))));
     setN(0);
     setMistakes([]);
     setFinished(null);
@@ -291,7 +348,7 @@ export default function RegisterPractice() {
     resetCustomer();
     started.current = Date.now();
     startHidden.current = hiddenTotal.current;
-    sendGAEvent('event', 'practice_start', { shop: id });
+    sendGAEvent('event', 'practice_start', { shop: id, mode: m });
   }
 
   function resetCustomer() {
@@ -302,6 +359,8 @@ export default function RegisterPractice() {
     setRung({});
     setTenderText('');
     setCounts({});
+    setService(null);
+    setDiscount(null);
     setFeedback('');
     setFace('smile');
   }
@@ -335,6 +394,17 @@ export default function RegisterPractice() {
       miss('items', `ここが違いました：${parts.join('。')}。注文をもう一度見てみてください`);
       return;
     }
+    if (taxMode) {
+      if (services.length > 1 && effService !== order.service) {
+        miss('service', effService ? `お客さんは${SERVICE_LABEL[order.service]}と言っていました（${SERVICE_LABEL[order.service]}は ${taxRateFor(shopId, order.service)}%）` : '店内か持ち帰りを選んでください');
+        return;
+      }
+      const msg = discountMistake(order.coupon, discount);
+      if (msg) {
+        miss('discount', msg);
+        return;
+      }
+    }
     if (method !== order.pay.method) {
       miss('method', order.pay.method === 'cash' ? 'お客さんは現金で払うと言っています' : `お客さんは${cashlessWord(customer)}で払うと言っています`);
       return;
@@ -342,6 +412,19 @@ export default function RegisterPractice() {
     setFeedback('');
     setFace('smile');
     setStep(method === 'cash' ? 'tender' : 'cashless');
+  }
+
+  // 選んだ割引が、お客さんの出したクーポンと合っているか。合っていれば null、違えば短い説明
+  function discountMistake(coupon, picked) {
+    if (!coupon) return picked ? 'お客さんは割引券を出していません' : null;
+    const word = coupon.type === 'percent' ? '10%オフのクーポン' : `50円引きの券（${nameOf(shopId, coupon.id)}に使います）`;
+    if (!picked) return `お客さんは${word}を出しています`;
+    if (picked.type !== coupon.type) return `お客さんが出したのは${word}です`;
+    if (coupon.type === 'yen') {
+      if (!picked.id) return '50円引きの券を、どの品に使うか選んでください';
+      if (picked.id !== coupon.id) return `50円引きの券は${nameOf(shopId, coupon.id)}に使います`;
+    }
+    return null;
   }
 
   function key(k) {
@@ -396,19 +479,41 @@ export default function RegisterPractice() {
     const seconds = activeSeconds(started.current, Date.now(), hiddenTotal.current - startHidden.current);
     const correct = ROUND - new Set(mistakes.map((m) => m.n)).size;
     const total = stars.reduce((s, x) => s + (x ?? 0), 0);
-    const prev = readBest(shopId);
+    const prev = readBest(shopId, mode);
     const record = { stars: total, seconds };
     const newBest = isNewBest(prev, record);
-    // 保存できなかったときは「更新しました」と言わない\n    const saved = newBest && writeStore(bestKey(shopId, MODE), JSON.stringify(record));
+    // 保存できなかったときは「更新しました」と言わない
+    const saved = newBest && writeStore(bestKey(shopId, mode), JSON.stringify(record));
     setFinished({ seconds, correct, total, saved, prev: newBest ? null : prev, misses: totalMiss.current });
     sendGAEvent('event', 'practice_finish', { shop: shopId, correct, seconds });
+  }
+
+  // 遊び方（モード）を選ぶ
+  if (!mode) {
+    return (
+      <section className="rp" aria-label="レジ練習">
+        <h2 className="rp-heading">遊び方を選んでください</h2>
+        <div className="rp-modes">
+          <button type="button" className="rp-mode" onClick={() => setMode('basic')}>
+            <span className="rp-mode-name">基本</span>
+            <span className="rp-mode-desc">商品を打って、現金のお釣り・カード・QR の会計をします。</span>
+          </button>
+          <button type="button" className="rp-mode" onClick={() => setMode('tax')}>
+            <span className="rp-mode-name">税率と割引</span>
+            <span className="rp-mode-desc">店内か持ち帰りで税率が変わります。クーポンなどの割引も入ります。</span>
+          </button>
+        </div>
+        <div className="rp-actions">{soundButton}</div>
+        <p className="rp-note">※ サンプル用の架空の画面です。実際のレジの画面とは違います。</p>
+      </section>
+    );
   }
 
   // お店を選ぶ
   if (!shopId) {
     return (
       <section className="rp" aria-label="レジ練習">
-        <h2 className="rp-heading">お店を選んでください</h2>
+        <h2 className="rp-heading">お店を選んでください（{MODES[mode]}）</h2>
         <div className="rp-shops">
           {Object.entries(SHOPS).map(([id, s]) => (
             <button key={id} type="button" className="rp-shop" onClick={() => start(id)}>
@@ -422,7 +527,17 @@ export default function RegisterPractice() {
             </button>
           ))}
         </div>
-        <div className="rp-actions">{soundButton}</div>
+        <div className="rp-actions">
+          <button type="button" className="rp-secondary" onClick={() => setMode(null)}>
+            遊び方を選び直す
+          </button>
+          {soundButton}
+        </div>
+        {taxMode && (
+          <p className="rp-note">
+            ※ 練習のため、税込みの値段は店内でも持ち帰りでも同じにしています。食べ物・飲み物は持ち帰りが 8%（軽減税率）、店内が 10%、雑貨は 10% です。
+          </p>
+        )}
         <p className="rp-note">※ サンプル用の架空の画面です。実際のレジの画面とは違います。</p>
       </section>
     );
@@ -484,7 +599,7 @@ export default function RegisterPractice() {
   const items = SHOPS[shopId].items;
   const counterTop = COUNTER_TOP[shopId];
   const lines = step === 'ring' ? Object.entries(rung).map(([id, qty]) => ({ id, qty })) : order.items;
-  const shownTotal = step === 'ring' ? ringTotal : order.total;
+  const shownTotal = step === 'ring' ? (ringTax ? ringTax.total : ringTotal) : order.total;
   const given = drawerSum(counts);
 
   return (
@@ -519,7 +634,7 @@ export default function RegisterPractice() {
             aria-hidden="true"
           />
         </div>
-        <p className="rp-bubble">{orderWords(shopId, order, customer)}</p>
+        <p className="rp-bubble">{orderWords(shopId, order, customer, mode)}</p>
       </div>
 
       <p className={`rp-feedback${face === 'think' ? ' is-miss' : ''}${feedback ? '' : ' is-empty'}`} role="status" aria-live="polite">
@@ -535,6 +650,36 @@ export default function RegisterPractice() {
           </div>
           <div className="rp-pos-body">
             <div className="rp-pos-main">
+              {step === 'ring' && taxMode && (
+                <div className="rp-options">
+                  {services.length > 1 && (
+                    <div className="rp-option-group" role="group" aria-label="店内か持ち帰りか">
+                      <span className="rp-option-label">お召し上がり</span>
+                      {services.map((s) => (
+                        <button key={s} type="button" className="rp-option" aria-pressed={service === s} onClick={() => setService(s)}>
+                          {SERVICE_LABEL[s]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {services.length === 1 && <p className="rp-option-fixed">この店は持ち帰りだけです（税率 {taxRateFor(shopId, null)}%）</p>}
+                  {services.length === 0 && <p className="rp-option-fixed">この店の税率はいつも {taxRateFor(shopId, null)}% です</p>}
+                  <div className="rp-option-group" role="group" aria-label="割引">
+                    <span className="rp-option-label">割引</span>
+                    <button type="button" className="rp-option" aria-pressed={!discount} onClick={() => setDiscount(null)}>
+                      なし
+                    </button>
+                    <button type="button" className="rp-option" aria-pressed={discount?.type === 'percent'} onClick={() => setDiscount({ type: 'percent' })}>
+                      10%オフのクーポン
+                    </button>
+                    <button type="button" className="rp-option" aria-pressed={discount?.type === 'yen'} onClick={() => setDiscount({ type: 'yen', id: null })}>
+                      50円引きの券
+                    </button>
+                  </div>
+                  {discount?.type === 'yen' && <p className="rp-option-fixed">右の「打った商品」で、50円引きにする品の「50円引き」を押します</p>}
+                </div>
+              )}
+
               {step === 'ring' && (
                 <div className="rp-items">
                   {items.map((it) => (
@@ -598,7 +743,7 @@ export default function RegisterPractice() {
                   <p className="rp-got-stars">
                     <Stars count={stars[n] ?? 1} label="この人の" />
                   </p>
-                  <Receipt shopId={shopId} order={order} customer={customer} />
+                  <Receipt shopId={shopId} order={order} customer={customer} mode={mode} />
                 </>
               )}
             </div>
@@ -612,19 +757,33 @@ export default function RegisterPractice() {
                       {nameOf(shopId, id)} × {qty}
                     </span>
                     {step === 'ring' ? (
-                      <button type="button" className="rp-minus" onClick={() => addItem(id, -1)} aria-label={`${nameOf(shopId, id)}を 1 つ減らす`}>
-                        −
-                      </button>
+                      <span className="rp-rung-ops">
+                        {taxMode && discount?.type === 'yen' && (
+                          <button type="button" className="rp-yen-pick" aria-pressed={discount.id === id} onClick={() => setDiscount({ type: 'yen', id })}>
+                            50円引き
+                          </button>
+                        )}
+                        <button type="button" className="rp-minus" onClick={() => addItem(id, -1)} aria-label={`${nameOf(shopId, id)}を 1 つ減らす`}>
+                          −
+                        </button>
+                      </span>
                     ) : (
                       <span className="rp-rung-yen">{yen(SHOPS[shopId].items.find((x) => x.id === id).price * qty)}</span>
                     )}
                   </li>
                 ))}
               </ul>
+              {taxMode && step === 'ring' && ringTax.discountYen > 0 && (
+                <p className="rp-subtotal">
+                  <span>小計 {yen(ringTax.subtotal)}</span>
+                  <span>割引 −{yen(ringTax.discountYen)}</span>
+                </p>
+              )}
               <p className="rp-total">
                 <span>合計</span>
                 <span>{yen(shownTotal)}</span>
               </p>
+              {taxMode && step !== 'ring' && <div className="rp-tax-box"><TaxRows bd={orderBreakdown(shopId, order)} /></div>}
               {step === 'ring' && (
                 <div className="rp-actions">
                   <button type="button" className="rp-primary" disabled={ringTotal === 0} onClick={() => choose('cash')}>
