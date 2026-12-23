@@ -26,7 +26,7 @@ reviewNotes:
   - 下書きは Codex（ChatGPT）、事実の確認と修正は Claude
   - >-
     2026-12-23：4コマ漫画（-2.webp）を追加。人物はアプリの p-cafe6 を見本に Canva で新しいポーズ（MAHeg2zFZWE・MAHeg6OySd4・MAHeg-5po2k・MAHeg5op5AM、背景を抜いたもの MAHegw4PDWI・MAHeg_S8EIE・MAHeg3RfgAE・MAHegyQTzEA）、
-    背景は人物と同じ線画タッチで人なし（MAHeg1bKRRY）、レシートプリンターは無地の絵（MAHeg7poyTE・背景を抜いたもの MAHeg5-FL_8）。セリフは本文に書いてあることだけ
+    背景は人物と同じ線画タッチで人なし（MAHeg1bKRRY）、レシートプリンターは無地の絵（12/23 人物と同じ線画のタッチ・正面が人物の側を向く角度に描き直し MAHeg4aqLTA）。セリフは本文に書いてあることだけ
 products:
   - name: Apple iPad（第9世代）Wi-Fi 64GB（整備済み品）
     asin: B0BKPM58BP
