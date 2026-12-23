@@ -32,7 +32,7 @@ import { taxBreakdown } from '@/lib/registerTax';
 // レジ練習ゲーム（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）。
 // 見た目は 2026-12-24 の設計メモ（docs/superpowers/specs/2026-12-24-register-game-v2-design.md）で新しくした：
 // 店ごとのレジの場面の絵の上にお客さんを重ね、その下にタブレット風のレジ（架空の画面）を置く。
-// ブラウザの中だけで動き、何も保存しない。Google アナリティクスには「始めた・終わった」だけを送る
+// ブラウザの中だけで動き、自己ベストと効果音の設定だけをブラウザに保存する。Google アナリティクスには「始めた・終わった」だけを送る
 const ROUND = 5;
 const yen = (n) => `${n.toLocaleString('ja-JP')}円`;
 const MODES = { basic: '基本', tax: '税率と割引' };
@@ -210,7 +210,7 @@ function Receipt({ shopId, order, customer, mode }) {
           <>
             <p className="rp-receipt-line">
               <span>小計</span>
-              <span>{yen(bd.subtotal)}</span>
+              <span>{yen(bd.subtotalBefore)}</span>
             </p>
             <p className="rp-receipt-line">
               <span>{order.coupon.type === 'percent' ? '10%オフクーポン' : '50円引き券'}</span>
@@ -396,7 +396,12 @@ export default function RegisterPractice() {
     }
     if (taxMode) {
       if (services.length > 1 && effService !== order.service) {
-        miss('service', effService ? `お客さんは${SERVICE_LABEL[order.service]}と言っていました（${SERVICE_LABEL[order.service]}は ${taxRateFor(shopId, order.service)}%）` : '店内か持ち帰りを選んでください');
+        if (effService) {
+          miss('service', `お客さんは${SERVICE_LABEL[order.service]}と言っていました（${SERVICE_LABEL[order.service]}は ${taxRateFor(shopId, order.service)}%）`);
+        } else {
+          // 選び忘れはまちがいに数えない
+          setFeedback('店内か持ち帰りを選んでください');
+        }
         return;
       }
       const msg = discountMistake(order.coupon, discount);

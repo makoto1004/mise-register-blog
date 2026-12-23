@@ -4,6 +4,7 @@ import { taxBreakdown } from '../lib/registerTax.js'
 import {
   SHOPS,
   makeRng,
+  makeOrder,
   makeTaxOrder,
   orderBreakdown,
   taxRateFor,
@@ -110,8 +111,8 @@ test('税率と割引モードの注文：合計は割引のあと・預かり�
       const o = makeTaxOrder(shopId, rng, i % 2 ? 'cash' : 'cashless')
       const bd = orderBreakdown(shopId, o)
       assert.equal(o.total, bd.total)
-      assert.ok(o.total >= 1 && o.total <= bd.subtotal)
-      assert.equal(bd.discountYen, bd.subtotal - o.total)
+      assert.ok(o.total >= 1 && o.total <= bd.subtotalBefore)
+      assert.equal(bd.discountYen, bd.subtotalBefore - o.total)
       if (o.pay.method === 'cash') assert.ok(o.pay.tendered >= o.total)
       if (shopId === 'zakka') assert.equal(o.service, null)
       if (shopId === 'kitchencar') assert.equal(o.service, 'takeout')
@@ -136,6 +137,18 @@ test('同じ種からは同じ税率と割引の注文が出る', () => {
   const a = makeTaxOrder('cafe', makeRng(11), 'cash')
   const b = makeTaxOrder('cafe', makeRng(11), 'cash')
   assert.deepEqual(a, b)
+})
+
+test('現金の預かりは、合計が 1 万円を超えても必ず合計以上', () => {
+  // 雑貨は 3 品で数が 2 つのものがあると 1 万円を超える（最大 10,900 円）。たくさん作って、超えた注文も含めて確かめる
+  let over = 0
+  const rng = makeRng(3)
+  for (let i = 0; i < 20000; i++) {
+    const o = makeOrder('zakka', rng, 'cash')
+    if (o.total > 10000) over++
+    assert.ok(o.pay.tendered >= o.total, `${o.total} / ${o.pay.tendered}`)
+  }
+  assert.ok(over > 0, '1 万円を超える注文が出ていない')
 })
 
 test('自己ベストの鍵は基本と税率と割引で別', () => {
