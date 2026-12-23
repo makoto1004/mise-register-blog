@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import PostThumbnail from '@/components/PostThumbnail';
 import JsonLd from '@/components/JsonLd';
+import AdSenseScript from '@/components/AdSenseScript';
 import NewBadge from '@/components/NewBadge';
 import PostTitle from '@/components/PostTitle';
 import MinchoScope from '@/components/MinchoScope';
@@ -41,6 +42,7 @@ export default function Home() {
   return (
     <MinchoScope>
     <DisplayScope>
+      <AdSenseScript />
       <JsonLd
         data={{
           '@context': 'https://schema.org',

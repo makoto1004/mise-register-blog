@@ -20,6 +20,7 @@ import AmazonSaleBanner from '@/components/AmazonSaleBanner';
 import RakutenSaleBanner from '@/components/RakutenSaleBanner';
 import { getPostSlugs, getPostBySlug, getAdjacentPosts, getAllPosts } from '@/lib/posts';
 import JsonLd from '@/components/JsonLd';
+import AdSenseScript from '@/components/AdSenseScript';
 import { SITE, CATEGORIES, OG_IMAGE, SERVICES_OPEN } from '@/lib/site';
 
 // ビルド時に生成するページの一覧（Static Export では必須）
@@ -139,6 +140,7 @@ export default async function PostPage({ params }) {
 
   return (
     <article className="article">
+      <AdSenseScript />
       <JsonLd data={articleJsonLd(post, categoryName)} />
       {/* ステマ規制対応：広告を含む記事であることを冒頭で明示する */}
       <p className="pr-notice">
