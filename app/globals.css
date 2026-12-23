@@ -1484,6 +1484,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .rp-heading { margin: 0; font-size: 1.15rem; }
 .rp-shops, .rp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .rp-shop { flex: 1 1 10rem; display: grid; padding: 0; overflow: hidden; font-size: 1.05rem; font-weight: 700; border: 2px solid var(--accent); color: var(--accent); background: var(--bg); border-radius: 12px; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+/* お店が 5 つになったので（2026-12-24）、横に並ぶ数をそろえる：広い画面は 5 つ、スマホは 2 つずつ */
+.rp-shops { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); }
 .rp-shop:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(90, 50, 20, 0.15); }
 .rp-shop-pic { display: block; aspect-ratio: 16 / 9; background-size: cover; background-position: center; }
 .rp-shop-name { display: block; padding: 0.6rem 0.5rem; }
