@@ -68,6 +68,14 @@ test('割引で合計が 0 円にならない（1 円は残す）', () => {
   assert.equal(c.total, c.byRate[8].subtotal + c.byRate[10].subtotal)
 })
 
+test('割引の前の合計 subtotalBefore：total + discountYen と等しい', () => {
+  assert.equal(taxBreakdown(mixed).subtotalBefore, 2410)
+  const r = taxBreakdown(mixed, { type: 'percent', value: 10 })
+  assert.equal(r.subtotalBefore, 2410)
+  assert.equal(r.subtotalBefore, r.total + r.discountYen)
+  assert.equal(taxBreakdown([]).subtotalBefore, 0)
+})
+
 test('割引なし・品なし・指定のまちがいでも落ちない', () => {
   assert.equal(taxBreakdown([]).total, 0)
   assert.equal(taxBreakdown([], { type: 'percent', value: 10 }).discountYen, 0)
