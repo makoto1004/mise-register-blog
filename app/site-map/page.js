@@ -57,6 +57,24 @@ export default function SiteMapPage() {
             <span className="map-category">架空のカフェの中を、5 つの場面で見て回れます</span>
           </li>
           <li>
+            <Link href="/salon-tour" className="underline-link">
+              お店の中を見てまわろう｜美容院編
+            </Link>
+            <span className="map-category">架空の美容院の中を、5 つの場面で見て回れます</span>
+          </li>
+          <li>
+            <Link href="/kitchen-car-tour" className="underline-link">
+              お店の中を見てまわろう｜キッチンカー編
+            </Link>
+            <span className="map-category">架空のキッチンカーの列から車の中まで、5 つの場面で見て回れます</span>
+          </li>
+          <li>
+            <Link href="/apparel-tour" className="underline-link">
+              お店の中を見てまわろう｜アパレル編
+            </Link>
+            <span className="map-category">架空の洋服屋の中を、5 つの場面で見て回れます</span>
+          </li>
+          <li>
             <Link href="/register-practice" className="underline-link">
               レジ練習ゲーム
             </Link>

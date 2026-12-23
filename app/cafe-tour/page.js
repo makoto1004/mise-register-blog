@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import CafeTour from '@/components/CafeTour';
+import TourNav from '@/components/TourNav';
 
 // お店の中を見てまわろう｜カフェ編（旧名 絵本のように歩くカフェ・2026-12-23。12/24 に名前を変更）。ブラウザの中だけで動き、何も保存しない
 export const metadata = {
@@ -20,6 +21,7 @@ export default function CafeTourPage() {
         お客さんになったつもりで、カフェの入口からお見送りまでを 5 つの場面で見て回れます。絵の中の丸い印を押すと、開業の準備に役立つ記事を案内します。サンプル用の架空のお店です。
       </p>
       <CafeTour />
+      <TourNav current="cafe-tour" />
     </article>
   );
 }

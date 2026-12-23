@@ -1693,6 +1693,15 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .ct-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
 .ct button:focus-visible, .ct a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .ct-spot:focus-visible { outline-offset: -4px; border-radius: 999px; }
+/* 4 つの編を行き来する一覧（components/TourNav.js・2026-12-24） */
+.tour-nav { margin: 1.5rem 0; padding: 0.9rem 1rem; background: var(--surface); border-radius: 12px; }
+.tour-nav-title { margin: 0 0 0.5rem; font-weight: 700; font-size: 0.95rem; }
+.tour-nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tour-nav-item { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--accent); border-radius: 999px; background: #fff; color: var(--accent); font-weight: 700; font-size: 0.95rem; }
+.tour-nav-item:hover { text-decoration: none; filter: brightness(0.95); }
+.tour-nav-item.current { background: var(--accent); color: #fff; }
+.tour-nav-item.current::before { content: "いま"; margin-right: 0.4em; font-weight: 400; font-size: 0.8rem; }
+.tour-nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @keyframes ct-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ct-pulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
 @media (min-width: 720px) {
