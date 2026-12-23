@@ -33,6 +33,15 @@ export default function OpeningChecklistPage() {
         開業の準備を4つの段階に分けました。終わったものにチェックを入れると、次にやることが1つだけ大きく出ます。関連する記事もそこから読めます。
       </p>
       <OpeningChecklist stages={stages} consultAvailable={CONSULT_AVAILABLE} />
+      {/* 体験できるページへの案内（2026-12-23 運営者の OK） */}
+      <ul className="try-links">
+        <li>
+          <Link href="/cafe-tour">カフェの中を歩いて見てみる →</Link>
+        </li>
+        <li>
+          <Link href="/register-practice">レジのお会計を練習してみる →</Link>
+        </li>
+      </ul>
     </article>
   );
 }

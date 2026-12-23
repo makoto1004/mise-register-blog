@@ -1573,3 +1573,20 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
   .ct-stage, .ct-spot-mark::after { animation: none; }
   .ct-spot-mark::after { display: none; }
 }
+
+/* ===== 体験できるページへの入口（トップ・サイトマップ・チェックリスト・2026-12-23）===== */
+.home-try { margin: 24px 0 0; }
+.home-try-heading { margin: 0 0 10px; font-size: 1.05rem; font-weight: 800; }
+.home-try-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 10px; }
+.home-try-card { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; background: #fff; border: 1px solid var(--line); color: var(--text); height: 100%; }
+.home-try-card:hover { text-decoration: none; border-color: var(--accent); }
+.home-try-thumb { flex: none; display: block; height: 64px; width: auto; border-radius: 6px; background: var(--surface); }
+.home-try-thumb-wide { width: 114px; object-fit: cover; }
+.home-try-thumb-face { width: 44px; object-fit: contain; }
+.home-try-text { display: grid; gap: 2px; min-width: 0; }
+.home-try-title { font-weight: 800; color: var(--accent); }
+.home-try-lead { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+@media (min-width: 640px) { .home-try-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.map-try .map-category { margin-left: 0; display: block; font-size: 0.8rem; }
+.try-links { list-style: none; margin: 28px 0 0; padding: 14px 18px; background: var(--surface); display: grid; gap: 6px; }
+.try-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }

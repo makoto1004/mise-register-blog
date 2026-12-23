@@ -21,11 +21,12 @@ export default function SiteMapPage() {
       </nav>
       <h1 className="page-title">サイトマップ</h1>
       <p className="category-description">
-        全{all.length}本の記事を、「開業準備の道のりから探す」「業種から探す」「目的から探す」の3つの方法で一覧にしています。
+        全{all.length}本の記事を、「開業準備の道のりから探す」「業種から探す」「目的から探す」の3つの方法で一覧にしています。見て回れるカフェやレジの練習など、体験できるページもまとめました。
       </p>
 
       <nav className="jump-links" aria-label="ページ内の移動">
         <a href="#journey">開業準備の道のりから探す</a>
+        <a href="#try">体験できるページ</a>
         <a href="#industry">業種から探す</a>
         <a href="#purpose">目的から探す</a>
         <Link href="/about">運営者情報</Link>
@@ -43,6 +44,25 @@ export default function SiteMapPage() {
             </li>
           ))}
         </ol>
+      </section>
+
+      {/* 体験できるページ（2026-12-23 運営者の OK） */}
+      <section id="try" className="map-section">
+        <h2>体験できるページ</h2>
+        <ul className="map-journey map-try">
+          <li>
+            <Link href="/cafe-tour" className="underline-link">
+              絵本のように歩くカフェ
+            </Link>
+            <span className="map-category">架空のカフェの中を、5 つの場面で見て回れます</span>
+          </li>
+          <li>
+            <Link href="/register-practice" className="underline-link">
+              レジ練習ゲーム
+            </Link>
+            <span className="map-category">絵のお客さんを相手に、お会計とお釣りを練習できます</span>
+          </li>
+        </ul>
       </section>
 
       <section id="industry" className="map-section">
