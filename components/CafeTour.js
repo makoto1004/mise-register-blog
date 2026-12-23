@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sendGAEvent } from '@next/third-parties/google';
 import { SHOP_NAME, SCENES, clampScene, isLastScene } from '@/lib/cafeTour';
 
@@ -26,33 +26,37 @@ export default function CafeTour() {
   const closeButtonRef = useRef(null);
   const spotButtonRefs = useRef({});
   const returnFocusIdRef = useRef(null);
+  const rootRef = useRef(null);
+  const stepRef = useRef(null);
+  const lastFocusRef = useRef(null);
 
   const scene = SCENES[index];
   const isLast = isLastScene(index);
   const openSpot = scene.spots.find((sp) => sp.id === openSpotId) || null;
 
-  const goTo = useCallback((next) => {
+  // 場面を変える前に、フォーカスがこの部品の中のどこにあったかを覚えておく
+  const rememberFocus = () => {
+    const active = document.activeElement;
+    lastFocusRef.current = rootRef.current && rootRef.current.contains(active) ? active : null;
+    nextHadFocusRef.current = active === nextButtonRef.current;
+  };
+
+  const changeScene = (updater) => {
+    rememberFocus();
     setOpenSpotId(null);
     returnFocusIdRef.current = null;
-    setIndex(clampScene(next));
-  }, []);
+    setIndex(updater);
+  };
 
-  const goNext = useCallback(() => {
+  const goNext = () => {
     if (!startedRef.current) {
       startedRef.current = true;
       sendGAEvent('event', 'cafe_tour_start', {});
     }
-    nextHadFocusRef.current = document.activeElement === nextButtonRef.current;
-    setOpenSpotId(null);
-    returnFocusIdRef.current = null;
-    setIndex((i) => clampScene(i + 1));
-  }, []);
+    changeScene((i) => clampScene(i + 1));
+  };
 
-  const goPrev = useCallback(() => {
-    setOpenSpotId(null);
-    returnFocusIdRef.current = null;
-    setIndex((i) => clampScene(i - 1));
-  }, []);
+  const goPrev = () => changeScene((i) => clampScene(i - 1));
 
   // 最後の場面に着いたら 1 回だけ送る（「もう一度見る」でまた送れる）
   useEffect(() => {
@@ -62,13 +66,18 @@ export default function CafeTour() {
     }
   }, [index]);
 
-  // 「すすむ」が押せなくなったとき・「もう一度見る」のあとに、フォーカスが迷子にならないようにする
+  // 場面が変わったとき、フォーカスが body に落ちないようにする
+  // （押したボタンが押せなくなった・印が消えた、などのとき）
   useEffect(() => {
+    const last = lastFocusRef.current;
+    lastFocusRef.current = null;
     if (focusNextRef.current) {
       focusNextRef.current = false;
       nextButtonRef.current?.focus();
     } else if (isLastScene(index) && nextHadFocusRef.current) {
       againButtonRef.current?.focus();
+    } else if (last && (last.disabled || !last.isConnected)) {
+      stepRef.current?.focus();
     }
     nextHadFocusRef.current = false;
   }, [index]);
@@ -96,46 +105,42 @@ export default function CafeTour() {
     sendGAEvent('event', 'cafe_tour_spot', { spot: spot.id });
   };
 
-  const closeCard = useCallback(() => {
-    setOpenSpotId((current) => {
-      if (current) returnFocusIdRef.current = current;
-      return null;
-    });
-  }, []);
+  const closeCard = () => {
+    if (!openSpotId) return;
+    returnFocusIdRef.current = openSpotId;
+    setOpenSpotId(null);
+  };
 
-  // ← → で場面を動かす。カードが開いているときは Esc で閉じるだけにする
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (isTypingTarget(e.target)) return;
-      if (openSpotId) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          closeCard();
-        }
-        return;
-      }
-      if (e.key === 'ArrowRight' && !isLastScene(index)) {
+  // ← → で場面を動かす。この部品の中にフォーカスがあるときだけ受け取り、ページ全体のキー操作は止めない。
+  // カードが開いているときは Esc で閉じるだけにする
+  const onKeyDown = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (isTypingTarget(e.target)) return;
+    if (openSpotId) {
+      if (e.key === 'Escape') {
         e.preventDefault();
-        goNext();
-      } else if (e.key === 'ArrowLeft' && index > 0) {
-        e.preventDefault();
-        goPrev();
+        closeCard();
       }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [index, openSpotId, goNext, goPrev, closeCard]);
+      return;
+    }
+    if (e.key === 'ArrowRight' && !isLastScene(index)) {
+      e.preventDefault();
+      goNext();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      e.preventDefault();
+      goPrev();
+    }
+  };
 
   const restart = () => {
     startedRef.current = false;
     finishedRef.current = false;
     focusNextRef.current = true;
-    goTo(0);
+    changeScene(0);
   };
 
   return (
-    <section className="ct" aria-label={`${SHOP_NAME} の店内を見て回る`}>
+    <section className="ct" aria-label={`${SHOP_NAME} の店内を見て回る`} ref={rootRef} onKeyDown={onKeyDown}>
       <div className="ct-head">
         <p className="ct-shop">{SHOP_NAME}</p>
         <ol className="ct-dots" aria-label="場面">
@@ -152,7 +157,7 @@ export default function CafeTour() {
           ))}
         </ol>
       </div>
-      <p className="ct-step">
+      <p className="ct-step" ref={stepRef} tabIndex={-1}>
         場面 {index + 1} / {SCENES.length}・{scene.title}
       </p>
 
@@ -180,7 +185,7 @@ export default function CafeTour() {
               style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
               aria-label={spot.label}
               aria-expanded={openSpotId === spot.id}
-              aria-controls="ct-card"
+              aria-controls={openSpotId === spot.id ? 'ct-card' : undefined}
               ref={(el) => {
                 spotButtonRefs.current[spot.id] = el;
               }}

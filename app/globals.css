@@ -1557,6 +1557,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .ct-end { display: grid; gap: 0.6rem; padding: 0.9rem 1rem; background: var(--surface); border-radius: 12px; }
 .ct-end-title { margin: 0; font-weight: 700; }
 .ct-end-link { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+.ct-end-actions > * { white-space: nowrap; }
+@media (max-width: 479px) { .ct-end-actions > * { flex-basis: 100%; } }
 .ct-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
 .ct button:focus-visible, .ct a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .ct-spot:focus-visible { outline-offset: -4px; border-radius: 999px; }
