@@ -19,6 +19,8 @@ import {
   rankFor,
   bestKey,
   isNewBest,
+  isValidBest,
+  activeSeconds,
 } from '@/lib/registerPractice';
 
 // レジ練習ゲーム（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）。
@@ -58,13 +60,16 @@ function readStore(key) {
 function writeStore(key, value) {
   try {
     window.localStorage.setItem(key, value);
+    return true;
   } catch {
     /* 保存できないブラウザでは何もしない */
+    return false;
   }
 }
 function readBest(shopId) {
   try {
-    return JSON.parse(readStore(bestKey(shopId, MODE)) ?? 'null');
+    const b = JSON.parse(readStore(bestKey(shopId, MODE)) ?? 'null');
+    return isValidBest(b) ? b : null; // 壊れた値は無いものとして扱う
   } catch {
     return null;
   }
@@ -217,12 +222,32 @@ export default function RegisterPractice() {
   const started = useRef(0);
   const customerStart = useRef(0); // お客さんが来た時刻
   const missCount = useRef(0); // この人でのまちがいの回数
+  const totalMiss = useRef(0); // この回ぜんぶのまちがいの回数
+  // タブが隠れていた時間（ミリ秒）。秒数から引く
+  const hiddenTotal = useRef(0);
+  const hiddenSince = useRef(0);
+  const startHidden = useRef(0);
+  const customerHidden = useRef(0);
+  const [bestShown, setBestShown] = useState(false); // 自己ベストの知らせは、画面が出てから入れて読み上げさせる
 
   const [bests, setBests] = useState({}); // お店ごとの自己ベスト（お店選びの画面に出す）
 
   useEffect(() => {
     if (readStore(SOUND_KEY) === '1') setSoundOn(true);
+    function onVisibility() {
+      if (document.hidden) hiddenSince.current = Date.now();
+      else if (hiddenSince.current) {
+        hiddenTotal.current += Date.now() - hiddenSince.current;
+        hiddenSince.current = 0;
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
+
+  useEffect(() => {
+    setBestShown(!!finished);
+  }, [finished]);
 
   useEffect(() => {
     if (!shopId) setBests(Object.fromEntries(Object.keys(SHOPS).map((id) => [id, readBest(id)])));
@@ -230,7 +255,8 @@ export default function RegisterPractice() {
 
   const soundButton = (
     <button type="button" className="rp-sound" onClick={toggleSound} aria-pressed={soundOn}>
-      効果音：{soundOn ? 'あり' : 'なし'}
+      効果音
+      <span aria-hidden="true">：{soundOn ? 'あり' : 'なし'}</span>
     </button>
   );
 
@@ -261,13 +287,16 @@ export default function RegisterPractice() {
     setMistakes([]);
     setFinished(null);
     setStars([]);
+    totalMiss.current = 0;
     resetCustomer();
     started.current = Date.now();
+    startHidden.current = hiddenTotal.current;
     sendGAEvent('event', 'practice_start', { shop: id });
   }
 
   function resetCustomer() {
     customerStart.current = Date.now();
+    customerHidden.current = hiddenTotal.current;
     missCount.current = 0;
     setStep('ring');
     setRung({});
@@ -280,6 +309,7 @@ export default function RegisterPractice() {
   function miss(kind, message) {
     setMistakes((m) => (m.some((x) => x.n === n && x.kind === kind) ? m : [...m, { n, kind }]));
     missCount.current += 1;
+    totalMiss.current += 1;
     sfx('miss');
     setFace('think');
     setFeedback(message);
@@ -344,7 +374,7 @@ export default function RegisterPractice() {
   }
 
   function finishCustomer() {
-    const seconds = Math.round((Date.now() - customerStart.current) / 1000);
+    const seconds = activeSeconds(customerStart.current, Date.now(), hiddenTotal.current - customerHidden.current);
     const got = starsFor({ correct: true, seconds, mistakes: missCount.current });
     setStars((s) => {
       const c = [...s];
@@ -363,14 +393,14 @@ export default function RegisterPractice() {
       resetCustomer();
       return;
     }
-    const seconds = Math.round((Date.now() - started.current) / 1000);
+    const seconds = activeSeconds(started.current, Date.now(), hiddenTotal.current - startHidden.current);
     const correct = ROUND - new Set(mistakes.map((m) => m.n)).size;
     const total = stars.reduce((s, x) => s + (x ?? 0), 0);
     const prev = readBest(shopId);
     const record = { stars: total, seconds };
     const newBest = isNewBest(prev, record);
-    if (newBest) writeStore(bestKey(shopId, MODE), JSON.stringify(record));
-    setFinished({ seconds, correct, total, newBest, prev: newBest ? null : prev });
+    // 保存できなかったときは「更新しました」と言わない\n    const saved = newBest && writeStore(bestKey(shopId, MODE), JSON.stringify(record));
+    setFinished({ seconds, correct, total, saved, prev: newBest ? null : prev, misses: totalMiss.current });
     sendGAEvent('event', 'practice_finish', { shop: shopId, correct, seconds });
   }
 
@@ -422,12 +452,11 @@ export default function RegisterPractice() {
               ))}
             </ul>
             <p className="rp-best" role="status">
-              {finished.newBest
-                ? '自己ベストを更新しました！'
-                : `自己ベスト：★${finished.prev.stars}（${finished.prev.seconds} 秒）`}
+              {bestShown && finished.saved && '自己ベストを更新しました！'}
+              {bestShown && !finished.saved && finished.prev && `自己ベスト：★${finished.prev.stars}（${finished.prev.seconds} 秒）`}
             </p>
             <p className="rp-result">
-              {ROUND} 人中 <strong>{finished.correct} 人</strong>を、まちがえずに会計できました（{finished.seconds} 秒）
+              {ROUND} 人中 <strong>{finished.correct} 人</strong>を、まちがえずに会計できました（{finished.seconds} 秒・まちがい {finished.misses} 回）
             </p>
             {byKind.length > 0 ? (
               <p>
@@ -466,7 +495,7 @@ export default function RegisterPractice() {
         </span>
         <ol className="rp-dots" aria-label="進み具合">
           {customers.map((c, i) => (
-            <li key={c} className={i < n || (i === n && step === 'done') ? 'is-done' : i === n ? 'is-now' : ''} aria-label={`${i + 1} 人目${stars[i] ? `・星 ${stars[i]} つ` : ''}`}>
+            <li key={c} className={i < n || (i === n && step === 'done') ? 'is-done' : i === n ? 'is-now' : ''} aria-current={i === n ? 'step' : undefined} aria-label={`${i + 1} 人目${stars[i] ? `・星 ${stars[i]} つ` : ''}`}>
               {stars[i] ? `★${stars[i]}` : i + 1}
             </li>
           ))}

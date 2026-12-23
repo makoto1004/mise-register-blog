@@ -20,6 +20,8 @@ import {
   rankFor,
   bestKey,
   isNewBest,
+  isValidBest,
+  activeSeconds,
 } from '../lib/registerPractice.js'
 
 // レジ練習ゲームの計算（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）
@@ -190,4 +192,26 @@ test('自己ベスト：店ごと・モードごとの名前、星が多いか�
   assert.equal(isNewBest({ stars: 10, seconds: 90 }, { stars: 10, seconds: 89 }), true)
   assert.equal(isNewBest({ stars: 10, seconds: 90 }, { stars: 10, seconds: 90 }), false)
   assert.equal(isNewBest({ bad: 1 }, { stars: 1, seconds: 1 }), true)
+})
+
+test('星：まちがい 0 回・40 秒＝2、41 秒でも 0 回なら 2（1 回より悪くならない）', () => {
+  assert.equal(starsFor({ correct: true, seconds: 40, mistakes: 0 }), 2)
+  assert.equal(starsFor({ correct: true, seconds: 41, mistakes: 0 }), 2)
+})
+
+test('自己ベストの保存名と、壊れた記録の扱い', () => {
+  assert.equal(bestKey('cafe', 'basic'), 'register-practice-best:cafe:basic')
+  assert.equal(isValidBest({ stars: 5, seconds: 10 }), true)
+  assert.equal(isValidBest({ stars: '5', seconds: 10 }), false)
+  assert.equal(isValidBest({ stars: NaN, seconds: 10 }), false)
+  assert.equal(isValidBest(null), false)
+  assert.equal(isNewBest({ stars: 5, seconds: 10 }, { stars: NaN, seconds: 1 }), false)
+  assert.equal(isNewBest({ stars: 5, seconds: 10 }, { stars: 6 }), false)
+})
+
+test('秒数：隠れていた時間は引く。マイナスにはならない', () => {
+  assert.equal(activeSeconds(0, 30000, 0), 30)
+  assert.equal(activeSeconds(0, 30000, 20000), 10)
+  assert.equal(activeSeconds(1000, 1400, 0), 0)
+  assert.equal(activeSeconds(0, 5000, 9000), 0)
 })
