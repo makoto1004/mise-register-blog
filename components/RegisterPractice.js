@@ -17,13 +17,35 @@ import {
 } from '@/lib/registerPractice';
 
 // レジ練習ゲーム（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）。
+// 見た目は 2026-12-24 の設計メモ（docs/superpowers/specs/2026-12-24-register-game-v2-design.md）で新しくした：
+// 店ごとのレジの場面の絵の上にお客さんを重ね、その下にタブレット風のレジ（架空の画面）を置く。
 // ブラウザの中だけで動き、何も保存しない。Google アナリティクスには「始めた・終わった」だけを送る
 const ROUND = 5;
 const yen = (n) => `${n.toLocaleString('ja-JP')}円`;
 const MISTAKE_LABEL = { items: '商品の打ち方', method: '支払い方法', tender: '預かりの金額', change: 'お釣りの渡し方' };
+const STEP_LABEL = { ring: '商品を打つ', tender: '預かりを入れる', change: 'お釣りを渡す', cashless: 'カード・QR', done: 'お会計完了' };
+
+// 場面の絵でカウンター（手前）が始まる高さ（上からの %）。お客さんの下半身をカウンターでかくすのに使う
+const COUNTER_TOP = { cafe: 71.5, kitchencar: 71, zakka: 68.5 };
+
+// お金の絵の色と大きさ（架空の図柄。実物のお札・硬貨の模様や色はまねず、金額の字・色・大きさで見分ける）
+const BILL_STYLE = { 10000: '#c9b2d9', 5000: '#f1b58a', 1000: '#9fd0b0' };
+const COIN_STYLE = {
+  500: { fill: '#e7c867', size: 50 },
+  100: { fill: '#d5dbe0', size: 46 },
+  50: { fill: '#eef0f2', size: 42 },
+  10: { fill: '#cf9468', size: 44 },
+  5: { fill: '#f0da8c', size: 40 },
+  1: { fill: '#f7f7f7', size: 36 },
+};
 
 function nameOf(shopId, id) {
   return SHOPS[shopId].items.find((x) => x.id === id)?.name ?? id;
+}
+
+function itemImage(shopId, id) {
+  const i = SHOPS[shopId].items.findIndex((x) => x.id === id);
+  return `/images/practice/item-${shopId}-${i + 1}.webp`;
 }
 
 function orderWords(shopId, order, customer) {
@@ -32,6 +54,79 @@ function orderWords(shopId, order, customer) {
   const pay = order.pay.method === 'cash' ? (order.pay.tendered === order.total ? 'ちょうどで払います' : `${yen(order.pay.tendered)}で`) : `${cashlessWord(customer)}で払います`;
   // 最後の品が 1 つのときは「〜をください」（2 つ以上は「〜を 2 つください」）
   return `${list}${last.qty > 1 ? '' : 'を'}ください。${pay}`;
+}
+
+// お札・小銭の絵（SVG）。「練習用」の字を入れ、本物に見えないようにする
+function Money({ value }) {
+  if (value >= 1000) {
+    return (
+      <svg className="rp-bill-svg" viewBox="0 0 120 60" aria-hidden="true">
+        <rect x="1" y="1" width="118" height="58" rx="5" fill={BILL_STYLE[value]} stroke="#5b4a3f" strokeWidth="1.5" />
+        <rect x="7" y="7" width="106" height="46" rx="3" fill="#fffdf6" opacity="0.55" />
+        <text x="60" y="37" textAnchor="middle" fontSize="22" fontWeight="800" fill="#3d2f27">
+          {value.toLocaleString('ja-JP')}
+        </text>
+        <text x="60" y="50" textAnchor="middle" fontSize="9" fill="#3d2f27">
+          円・練習用
+        </text>
+      </svg>
+    );
+  }
+  const c = COIN_STYLE[value];
+  const r = c.size / 2;
+  return (
+    <svg className="rp-coin-svg" viewBox="0 0 52 52" width={c.size} height={c.size} aria-hidden="true">
+      <circle cx="26" cy="26" r={r - 1} fill={c.fill} stroke="#6b5a4c" strokeWidth="1.5" />
+      <circle cx="26" cy="26" r={r - 5} fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth="1.2" />
+      <text x="26" y="30" textAnchor="middle" fontSize={value >= 100 ? 13 : 14} fontWeight="800" fill="#3d2f27">
+        {value}
+      </text>
+    </svg>
+  );
+}
+
+// 会計のあとに出てくるレシート
+function Receipt({ shopId, order, customer }) {
+  return (
+    <div className="rp-receipt-slot">
+      <div className="rp-receipt" aria-label="レシート">
+        <p className="rp-receipt-shop">SAMPLE {SHOPS[shopId].label}</p>
+        <ul>
+          {order.items.map((it) => (
+            <li key={it.id}>
+              <span>
+                {nameOf(shopId, it.id)}
+                {it.qty > 1 ? ` ×${it.qty}` : ''}
+              </span>
+              <span>{yen(SHOPS[shopId].items.find((x) => x.id === it.id).price * it.qty)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="rp-receipt-total">
+          <span>合計</span>
+          <span>{yen(order.total)}</span>
+        </p>
+        {order.pay.method === 'cash' ? (
+          <>
+            <p className="rp-receipt-line">
+              <span>お預かり</span>
+              <span>{yen(order.pay.tendered)}</span>
+            </p>
+            <p className="rp-receipt-line">
+              <span>お釣り</span>
+              <span>{yen(order.pay.tendered - order.total)}</span>
+            </p>
+          </>
+        ) : (
+          <p className="rp-receipt-line">
+            <span>{cashlessWord(customer)}払い</span>
+            <span>{yen(order.total)}</span>
+          </p>
+        )}
+        <p className="rp-receipt-thanks">ありがとうございました</p>
+      </div>
+    </div>
+  );
 }
 
 export default function RegisterPractice() {
@@ -167,10 +262,12 @@ export default function RegisterPractice() {
         <div className="rp-shops">
           {Object.entries(SHOPS).map(([id, s]) => (
             <button key={id} type="button" className="rp-shop" onClick={() => start(id)}>
-              {s.label}
+              <span className="rp-shop-pic" style={{ backgroundImage: `url(/images/practice/bg-${id}.webp)` }} aria-hidden="true" />
+              <span className="rp-shop-name">{s.label}</span>
             </button>
           ))}
         </div>
+        <p className="rp-note">※ サンプル用の架空の画面です。実際のレジの画面とは違います。</p>
       </section>
     );
   }
@@ -182,17 +279,21 @@ export default function RegisterPractice() {
       .filter(([, c]) => c > 0);
     return (
       <section className="rp" aria-label="レジ練習の結果">
-        <h2 className="rp-heading">おつかれさまでした</h2>
-        <p className="rp-result">
-          {ROUND} 人中 <strong>{finished.correct} 人</strong>を、まちがえずに会計できました（{finished.seconds} 秒）
-        </p>
-        {byKind.length > 0 ? (
-          <p>
-            見直すとよいところ：{byKind.map(([k, c]) => `${MISTAKE_LABEL[k]}（${c} 回）`).join('、')}
-          </p>
-        ) : (
-          <p>まちがいはありませんでした。次は時間を縮めてみましょう。</p>
-        )}
+        <div className="rp-result-card" style={{ backgroundImage: `url(/images/practice/bg-${shopId}.webp)` }}>
+          <div className="rp-result-inner">
+            <h2 className="rp-heading">おつかれさまでした</h2>
+            <p className="rp-result">
+              {ROUND} 人中 <strong>{finished.correct} 人</strong>を、まちがえずに会計できました（{finished.seconds} 秒）
+            </p>
+            {byKind.length > 0 ? (
+              <p>
+                見直すとよいところ：{byKind.map(([k, c]) => `${MISTAKE_LABEL[k]}（${c} 回）`).join('、')}
+              </p>
+            ) : (
+              <p>まちがいはありませんでした。次は時間を縮めてみましょう。</p>
+            )}
+          </div>
+        </div>
         <div className="rp-actions">
           <button type="button" className="rp-primary" onClick={() => start(shopId)}>
             もう 1 回
@@ -201,135 +302,203 @@ export default function RegisterPractice() {
             お店を変える
           </button>
         </div>
+        <p className="rp-note">※ サンプル用の架空の画面です。実際のレジの画面とは違います。</p>
       </section>
     );
   }
 
   const items = SHOPS[shopId].items;
+  const counterTop = COUNTER_TOP[shopId];
+  const lines = step === 'ring' ? Object.entries(rung).map(([id, qty]) => ({ id, qty })) : order.items;
+  const shownTotal = step === 'ring' ? ringTotal : order.total;
+  const given = drawerSum(counts);
+
   return (
-    <section className="rp" aria-label="レジ練習">
+    <section className="rp rp-game" aria-label="レジ練習">
       <p className="rp-progress">
         {SHOPS[shopId].label}・お客さん {n + 1} / {ROUND}
       </p>
-      <div className="rp-customer">
-        {/* eslint-disable-next-line @next/next/no-img-element -- 小さな静止画のため */}
-        <img
-          src={`/images/practice/${customer}-${face}.webp`}
-          alt={face === 'smile' ? 'お客さん（にっこり）' : 'お客さん（考えている顔）'}
-          className="rp-face"
-        />
+
+      {/* 場面：背景 → お客さん → 手前のカウンター（同じ絵の下の部分を前に重ねる） */}
+      <div className="rp-stage">
+        <div className="rp-scene" style={{ backgroundImage: `url(/images/practice/bg-${shopId}.webp)` }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- 小さな静止画のため */}
+          <img
+            key={customer}
+            src={`/images/practice/${customer}-${face}.webp`}
+            alt={face === 'smile' ? 'お客さん（にっこり）' : 'お客さん（考えている顔）'}
+            className="rp-scene-customer"
+          />
+          <div
+            className="rp-scene-front"
+            style={{ backgroundImage: `url(/images/practice/bg-${shopId}.webp)`, clipPath: `inset(${counterTop}% 0 0 0)` }}
+            aria-hidden="true"
+          />
+        </div>
         <p className="rp-bubble">{orderWords(shopId, order, customer)}</p>
       </div>
 
-      <p className="rp-feedback" role="status" aria-live="polite">
+      <p className={`rp-feedback${face === 'think' ? ' is-miss' : ''}`} role="status" aria-live="polite">
         {feedback}
       </p>
 
-      {step === 'ring' && (
-        <>
-          <div className="rp-items">
-            {items.map((it) => (
-              <button key={it.id} type="button" className="rp-item" onClick={() => addItem(it.id, 1)}>
-                <span>{it.name}</span>
-                <span className="rp-price">{yen(it.price)}</span>
-              </button>
-            ))}
+      {/* タブレット風のレジ（架空の画面） */}
+      <div className="rp-pos">
+        <div className="rp-pos-screen">
+          <div className="rp-pos-bar">
+            <span>SAMPLE レジ</span>
+            <span className="rp-pos-step">{STEP_LABEL[step]}</span>
           </div>
-          <ul className="rp-rung" aria-label="打った商品">
-            {Object.entries(rung).map(([id, q]) => (
-              <li key={id}>
-                <span>
-                  {nameOf(shopId, id)} × {q}
-                </span>
-                <button type="button" className="rp-minus" onClick={() => addItem(id, -1)} aria-label={`${nameOf(shopId, id)}を 1 つ減らす`}>
-                  −
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="rp-total">合計 {yen(ringTotal)}</p>
-          <div className="rp-actions">
-            <button type="button" className="rp-primary" disabled={ringTotal === 0} onClick={() => choose('cash')}>
-              現金
-            </button>
-            <button type="button" className="rp-primary" disabled={ringTotal === 0} onClick={() => choose('cashless')}>
-              カード・QR
-            </button>
-          </div>
-        </>
-      )}
+          <div className="rp-pos-body">
+            <div className="rp-pos-main">
+              {step === 'ring' && (
+                <div className="rp-items">
+                  {items.map((it) => (
+                    <button key={it.id} type="button" className="rp-item" onClick={() => addItem(it.id, 1)}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- 小さな静止画のため */}
+                      <img src={itemImage(shopId, it.id)} alt="" className="rp-item-pic" width="128" height="128" />
+                      <span className="rp-item-name">{it.name}</span>
+                      <span className="rp-price">{yen(it.price)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
 
-      {step === 'tender' && (
-        <>
-          <p className="rp-total">合計 {yen(order.total)}</p>
-          <p className="rp-screen" aria-label="預かりの金額">
-            預かり {tenderText ? yen(Number(tenderText)) : '―'}
-          </p>
-          <div className="rp-keys">
-            {['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '00', 'C'].map((k) => (
-              <button key={k} type="button" className="rp-key" onClick={() => key(k)} aria-label={k === 'C' ? '消す' : k}>
-                {k}
-              </button>
-            ))}
-          </div>
-          <div className="rp-actions">
-            <button type="button" className="rp-primary" onClick={confirmTender}>
-              預かりを確定
-            </button>
-          </div>
-        </>
-      )}
+              {step === 'tender' && (
+                <>
+                  <p className="rp-screen" aria-label="預かりの金額">
+                    預かり {tenderText ? yen(Number(tenderText)) : '―'}
+                  </p>
+                  <div className="rp-keys">
+                    {['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '00', 'C'].map((k) => (
+                      <button key={k} type="button" className="rp-key" onClick={() => key(k)} aria-label={k === 'C' ? '消す' : k}>
+                        {k}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="rp-actions">
+                    <button type="button" className="rp-primary" onClick={confirmTender}>
+                      預かりを確定
+                    </button>
+                  </div>
+                </>
+              )}
 
+              {step === 'change' && (
+                <>
+                  <p className="rp-screen">
+                    お釣り <strong>{yen(change)}</strong>
+                  </p>
+                  <p className="rp-hint">引き出しからお札と小銭を選んで、お釣りを渡しましょう</p>
+                </>
+              )}
+
+              {step === 'cashless' && (
+                <>
+                  <p className="rp-screen">合計 {yen(order.total)}・カード・QR</p>
+                  <div className="rp-terminal" aria-hidden="true">
+                    <span className="rp-terminal-screen">{yen(order.total)}</span>
+                    <span className="rp-terminal-wave" />
+                  </div>
+                  <p className="rp-hint">お客さんが、カードやスマホを決済の端末にかざしています</p>
+                  <div className="rp-actions">
+                    <button type="button" className="rp-primary" onClick={finishCustomer}>
+                      支払いが終わったのを確かめた
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {step === 'done' && <Receipt shopId={shopId} order={order} customer={customer} />}
+            </div>
+
+            <div className="rp-pos-side">
+              <ul className="rp-rung" aria-label="打った商品">
+                {lines.length === 0 && <li className="rp-rung-empty">商品のボタンを押して打ちましょう</li>}
+                {lines.map(({ id, qty }) => (
+                  <li key={id}>
+                    <span>
+                      {nameOf(shopId, id)} × {qty}
+                    </span>
+                    {step === 'ring' ? (
+                      <button type="button" className="rp-minus" onClick={() => addItem(id, -1)} aria-label={`${nameOf(shopId, id)}を 1 つ減らす`}>
+                        −
+                      </button>
+                    ) : (
+                      <span className="rp-rung-yen">{yen(SHOPS[shopId].items.find((x) => x.id === id).price * qty)}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <p className="rp-total">
+                <span>合計</span>
+                <span>{yen(shownTotal)}</span>
+              </p>
+              {step === 'ring' && (
+                <div className="rp-actions">
+                  <button type="button" className="rp-primary" disabled={ringTotal === 0} onClick={() => choose('cash')}>
+                    現金
+                  </button>
+                  <button type="button" className="rp-primary" disabled={ringTotal === 0} onClick={() => choose('cashless')}>
+                    カード・QR
+                  </button>
+                </div>
+              )}
+              {step === 'done' && (
+                <div className="rp-actions">
+                  <button type="button" className="rp-primary" onClick={next}>
+                    {n + 1 < ROUND ? '次のお客さん' : '結果を見る'}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 現金のお釣り：レジの引き出し */}
       {step === 'change' && (
-        <>
-          <p className="rp-screen">
-            お釣り <strong>{yen(change)}</strong>
-          </p>
-          <p className="rp-hint">引き出しからお札と小銭を選んで、お釣りを渡しましょう</p>
+        <div className="rp-drawer-wrap">
           <div className="rp-drawer" aria-label="レジの引き出し">
-            {DENOMS.filter((d) => d < 10000).map((d) => (
-              <button key={d} type="button" className={`rp-money ${d >= 1000 ? 'bill' : 'coin'}`} onClick={() => setCounts((c) => ({ ...c, [d]: (c[d] ?? 0) + 1 }))}>
-                {d.toLocaleString('ja-JP')}
-              </button>
-            ))}
+            <div className="rp-drawer-bills">
+              {DENOMS.filter((d) => d >= 1000 && d < 10000).map((d) => (
+                <button key={d} type="button" className="rp-money bill" onClick={() => setCounts((c) => ({ ...c, [d]: (c[d] ?? 0) + 1 }))} aria-label={`${yen(d)}札を 1 枚`}>
+                  <Money value={d} />
+                </button>
+              ))}
+            </div>
+            <div className="rp-drawer-coins">
+              {DENOMS.filter((d) => d < 1000).map((d) => (
+                <button key={d} type="button" className="rp-money coin" onClick={() => setCounts((c) => ({ ...c, [d]: (c[d] ?? 0) + 1 }))} aria-label={`${yen(d)}玉を 1 枚`}>
+                  <Money value={d} />
+                </button>
+              ))}
+            </div>
           </div>
-          <p className="rp-tray">
-            渡すお金：{drawerSum(counts) ? yen(drawerSum(counts)) : 'まだありません'}
-            {Object.entries(counts)
-              .sort((a, b) => Number(b[0]) - Number(a[0]))
-              .map(([d, c]) => ` ${Number(d).toLocaleString('ja-JP')}円×${c}`)
-              .join('')}
-          </p>
+          <div className="rp-tray" aria-label="渡すお金">
+            <p className="rp-tray-sum">渡すお金：{given ? yen(given) : 'まだありません'}</p>
+            <div className="rp-tray-money">
+              {Object.entries(counts)
+                .sort((a, b) => Number(b[0]) - Number(a[0]))
+                .map(([d, c]) => (
+                  <span key={d} className={`rp-tray-chip ${Number(d) >= 1000 ? 'bill' : 'coin'}`}>
+                    <Money value={Number(d)} />
+                    <span className="rp-tray-count">×{c}</span>
+                  </span>
+                ))}
+            </div>
+          </div>
           <div className="rp-actions">
-            <button type="button" className="rp-primary" disabled={!drawerSum(counts)} onClick={handChange}>
+            <button type="button" className="rp-primary" disabled={!given} onClick={handChange}>
               渡す
             </button>
             <button type="button" className="rp-secondary" onClick={() => setCounts({})}>
               選び直す
             </button>
           </div>
-        </>
-      )}
-
-      {step === 'cashless' && (
-        <>
-          <p className="rp-screen">合計 {yen(order.total)}・カード・QR</p>
-          <p className="rp-hint">お客さんが、カードやスマホを決済の端末にかざしています</p>
-          <div className="rp-actions">
-            <button type="button" className="rp-primary" onClick={finishCustomer}>
-              支払いが終わったのを確かめた
-            </button>
-          </div>
-        </>
-      )}
-
-      {step === 'done' && (
-        <div className="rp-actions">
-          <button type="button" className="rp-primary" onClick={next}>
-            {n + 1 < ROUND ? '次のお客さん' : '結果を見る'}
-          </button>
         </div>
       )}
+
       <p className="rp-note">※ サンプル用の架空の画面です。実際のレジの画面とは違います。</p>
     </section>
   );
