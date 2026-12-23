@@ -16,6 +16,10 @@ import {
   drawerSum,
   checkItems,
   checkChange,
+  starsFor,
+  rankFor,
+  bestKey,
+  isNewBest,
 } from '../lib/registerPractice.js'
 
 // レジ練習ゲームの計算（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）
@@ -152,4 +156,38 @@ test('商品の絵は店ごとに 6 枚（18 枚）あり、ファイル名の�
   }
   assert.equal(count, 18)
   assert.throws(() => itemImagePath('cafe', 'nothing'))
+})
+// ---- 星・ランク・自己ベスト（2026-12-24 v2）----
+test('星：まちがいなく 20 秒以内＝3、境目は 20 秒ちょうどまで', () => {
+  assert.equal(starsFor({ correct: true, seconds: 20, mistakes: 0 }), 3)
+  assert.equal(starsFor({ correct: true, seconds: 0, mistakes: 0 }), 3)
+  assert.equal(starsFor({ correct: true, seconds: 21, mistakes: 0 }), 2)
+})
+
+test('星：まちがい 1 回か 40 秒以内＝2、それ以外＝1', () => {
+  assert.equal(starsFor({ correct: true, seconds: 10, mistakes: 1 }), 2)
+  assert.equal(starsFor({ correct: true, seconds: 40, mistakes: 3 }), 2)
+  assert.equal(starsFor({ correct: true, seconds: 41, mistakes: 1 }), 2)
+  assert.equal(starsFor({ correct: true, seconds: 41, mistakes: 2 }), 1)
+  assert.equal(starsFor({ correct: false, seconds: 5, mistakes: 0 }), 1)
+})
+
+test('ランク：13 以上ベテラン・8 以上一人前・それ未満は見習い', () => {
+  assert.equal(rankFor(15), 'ベテラン')
+  assert.equal(rankFor(13), 'ベテラン')
+  assert.equal(rankFor(12), '一人前')
+  assert.equal(rankFor(8), '一人前')
+  assert.equal(rankFor(7), '見習い')
+  assert.equal(rankFor(0), '見習い')
+})
+
+test('自己ベスト：店ごと・モードごとの名前、星が多いか同じで早ければ更新', () => {
+  assert.notEqual(bestKey('cafe'), bestKey('zakka'))
+  assert.notEqual(bestKey('cafe', 'basic'), bestKey('cafe', 'tax'))
+  assert.equal(isNewBest(null, { stars: 5, seconds: 100 }), true)
+  assert.equal(isNewBest({ stars: 10, seconds: 90 }, { stars: 11, seconds: 200 }), true)
+  assert.equal(isNewBest({ stars: 10, seconds: 90 }, { stars: 9, seconds: 10 }), false)
+  assert.equal(isNewBest({ stars: 10, seconds: 90 }, { stars: 10, seconds: 89 }), true)
+  assert.equal(isNewBest({ stars: 10, seconds: 90 }, { stars: 10, seconds: 90 }), false)
+  assert.equal(isNewBest({ bad: 1 }, { stars: 1, seconds: 1 }), true)
 })

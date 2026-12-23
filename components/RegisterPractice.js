@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sendGAEvent } from '@next/third-parties/google';
 import {
   SHOPS,
@@ -15,6 +15,10 @@ import {
   checkItems,
   checkChange,
   itemImagePath,
+  starsFor,
+  rankFor,
+  bestKey,
+  isNewBest,
 } from '@/lib/registerPractice';
 
 // レジ練習ゲーム（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）。
@@ -39,6 +43,76 @@ const COIN_STYLE = {
   5: { fill: '#f0da8c', size: 40 },
   1: { fill: '#f7f7f7', size: 36 },
 };
+
+// ---- 保存（localStorage）と効果音（Web Audio）。どちらも使えないときは何もしない ----
+const SOUND_KEY = 'register-practice-sound';
+const MODE = 'basic'; // 今は基本モードだけ（自己ベストは店ごと・モードごと）
+
+function readStore(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function writeStore(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* 保存できないブラウザでは何もしない */
+  }
+}
+function readBest(shopId) {
+  try {
+    return JSON.parse(readStore(bestKey(shopId, MODE)) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+// 外のファイルは使わず、短い音をその場で作る（[高さHz, 長さ秒] を順に鳴らす）
+const SOUNDS = {
+  tap: [[660, 0.06]],
+  done: [[523, 0.09], [659, 0.09], [784, 0.16]],
+  miss: [[220, 0.18]],
+};
+let audioCtx = null;
+function playSound(name) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audioCtx = audioCtx || new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    let t = audioCtx.currentTime;
+    for (const [freq, len] of SOUNDS[name]) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = name === 'miss' ? 'triangle' : 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + len + 0.02);
+      t += len;
+    }
+  } catch {
+    /* 音が出せないときは何もしない */
+  }
+}
+
+function Stars({ count, label }) {
+  return (
+    <span className="rp-stars" role="img" aria-label={`${label}星 ${count} つ`}>
+      {[1, 2, 3].map((i) => (
+        <span key={i} className={`rp-star${i <= count ? ' on' : ''}`} style={{ '--i': i }} aria-hidden="true">
+          ★
+        </span>
+      ))}
+    </span>
+  );
+}
 
 function nameOf(shopId, id) {
   return SHOPS[shopId].items.find((x) => x.id === id)?.name ?? id;
@@ -138,7 +212,38 @@ export default function RegisterPractice() {
   const [face, setFace] = useState('smile');
   const [mistakes, setMistakes] = useState([]); // [{n, kind}]
   const [finished, setFinished] = useState(null); // {seconds}
+  const [stars, setStars] = useState([]); // 1 人ごとの星（会計が終わった人から）
+  const [soundOn, setSoundOn] = useState(false); // 最初は消音。切りかえは覚えておく
   const started = useRef(0);
+  const customerStart = useRef(0); // お客さんが来た時刻
+  const missCount = useRef(0); // この人でのまちがいの回数
+
+  const [bests, setBests] = useState({}); // お店ごとの自己ベスト（お店選びの画面に出す）
+
+  useEffect(() => {
+    if (readStore(SOUND_KEY) === '1') setSoundOn(true);
+  }, []);
+
+  useEffect(() => {
+    if (!shopId) setBests(Object.fromEntries(Object.keys(SHOPS).map((id) => [id, readBest(id)])));
+  }, [shopId]);
+
+  const soundButton = (
+    <button type="button" className="rp-sound" onClick={toggleSound} aria-pressed={soundOn}>
+      効果音：{soundOn ? 'あり' : 'なし'}
+    </button>
+  );
+
+  function sfx(name) {
+    if (soundOn) playSound(name);
+  }
+
+  function toggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    writeStore(SOUND_KEY, next ? '1' : '0');
+    if (next) playSound('tap'); // 押した本人にだけ、鳴ることを知らせる
+  }
 
   const order = orders[n];
   const customer = customers[n];
@@ -155,12 +260,15 @@ export default function RegisterPractice() {
     setN(0);
     setMistakes([]);
     setFinished(null);
+    setStars([]);
     resetCustomer();
     started.current = Date.now();
     sendGAEvent('event', 'practice_start', { shop: id });
   }
 
   function resetCustomer() {
+    customerStart.current = Date.now();
+    missCount.current = 0;
     setStep('ring');
     setRung({});
     setTenderText('');
@@ -171,11 +279,14 @@ export default function RegisterPractice() {
 
   function miss(kind, message) {
     setMistakes((m) => (m.some((x) => x.n === n && x.kind === kind) ? m : [...m, { n, kind }]));
+    missCount.current += 1;
+    sfx('miss');
     setFace('think');
     setFeedback(message);
   }
 
   function addItem(id, delta) {
+    if (delta > 0) sfx('tap');
     setRung((r) => {
       const q = Math.max(0, (r[id] ?? 0) + delta);
       const next = { ...r, [id]: q };
@@ -233,6 +344,14 @@ export default function RegisterPractice() {
   }
 
   function finishCustomer() {
+    const seconds = Math.round((Date.now() - customerStart.current) / 1000);
+    const got = starsFor({ correct: true, seconds, mistakes: missCount.current });
+    setStars((s) => {
+      const c = [...s];
+      c[n] = got;
+      return c;
+    });
+    sfx('done');
     setStep('done');
     setFace('smile');
     setFeedback('ありがとうございました。正しくできました');
@@ -246,7 +365,12 @@ export default function RegisterPractice() {
     }
     const seconds = Math.round((Date.now() - started.current) / 1000);
     const correct = ROUND - new Set(mistakes.map((m) => m.n)).size;
-    setFinished({ seconds, correct });
+    const total = stars.reduce((s, x) => s + (x ?? 0), 0);
+    const prev = readBest(shopId);
+    const record = { stars: total, seconds };
+    const newBest = isNewBest(prev, record);
+    if (newBest) writeStore(bestKey(shopId, MODE), JSON.stringify(record));
+    setFinished({ seconds, correct, total, newBest, prev: newBest ? null : prev });
     sendGAEvent('event', 'practice_finish', { shop: shopId, correct, seconds });
   }
 
@@ -260,9 +384,15 @@ export default function RegisterPractice() {
             <button key={id} type="button" className="rp-shop" onClick={() => start(id)}>
               <span className="rp-shop-pic" style={{ backgroundImage: `url(/images/practice/bg-${id}.webp)` }} aria-hidden="true" />
               <span className="rp-shop-name">{s.label}</span>
+              {bests[id] && (
+                <span className="rp-shop-best">
+                  自己ベスト ★{bests[id].stars}（{bests[id].seconds} 秒）
+                </span>
+              )}
             </button>
           ))}
         </div>
+        <div className="rp-actions">{soundButton}</div>
         <p className="rp-note">※ サンプル用の架空の画面です。実際のレジの画面とは違います。</p>
       </section>
     );
@@ -278,6 +408,24 @@ export default function RegisterPractice() {
         <div className="rp-result-card" style={{ backgroundImage: `url(/images/practice/bg-${shopId}.webp)` }}>
           <div className="rp-result-inner">
             <h2 className="rp-heading">おつかれさまでした</h2>
+            <p className="rp-rank">
+              <span className="rp-rank-label">ランク</span>
+              <strong className="rp-rank-name">{rankFor(finished.total)}</strong>
+              <span className="rp-rank-stars">★ {finished.total} / {ROUND * 3}</span>
+            </p>
+            <ul className="rp-star-list" aria-label="1 人ごとの星">
+              {customers.map((c, i) => (
+                <li key={c}>
+                  <span>{i + 1} 人目</span>
+                  <Stars count={stars[i] ?? 1} label={`${i + 1} 人目の`} />
+                </li>
+              ))}
+            </ul>
+            <p className="rp-best" role="status">
+              {finished.newBest
+                ? '自己ベストを更新しました！'
+                : `自己ベスト：★${finished.prev.stars}（${finished.prev.seconds} 秒）`}
+            </p>
             <p className="rp-result">
               {ROUND} 人中 <strong>{finished.correct} 人</strong>を、まちがえずに会計できました（{finished.seconds} 秒）
             </p>
@@ -297,6 +445,7 @@ export default function RegisterPractice() {
           <button type="button" className="rp-secondary" onClick={() => setShopId(null)}>
             お店を変える
           </button>
+          {soundButton}
         </div>
         <p className="rp-note">※ サンプル用の架空の画面です。実際のレジの画面とは違います。</p>
       </section>
@@ -311,9 +460,19 @@ export default function RegisterPractice() {
 
   return (
     <section className="rp rp-game" aria-label="レジ練習">
-      <p className="rp-progress">
-        {SHOPS[shopId].label}・お客さん {n + 1} / {ROUND}
-      </p>
+      <div className="rp-progress">
+        <span>
+          {SHOPS[shopId].label}・お客さん {n + 1} / {ROUND}
+        </span>
+        <ol className="rp-dots" aria-label="進み具合">
+          {customers.map((c, i) => (
+            <li key={c} className={i < n || (i === n && step === 'done') ? 'is-done' : i === n ? 'is-now' : ''} aria-label={`${i + 1} 人目${stars[i] ? `・星 ${stars[i]} つ` : ''}`}>
+              {stars[i] ? `★${stars[i]}` : i + 1}
+            </li>
+          ))}
+        </ol>
+        {soundButton}
+      </div>
 
       {/* 場面：背景 → お客さん → 手前のカウンター（同じ絵の下の部分を前に重ねる） */}
       <div className="rp-stage">
@@ -405,7 +564,14 @@ export default function RegisterPractice() {
                 </>
               )}
 
-              {step === 'done' && <Receipt shopId={shopId} order={order} customer={customer} />}
+              {step === 'done' && (
+                <>
+                  <p className="rp-got-stars">
+                    <Stars count={stars[n] ?? 1} label="この人の" />
+                  </p>
+                  <Receipt shopId={shopId} order={order} customer={customer} />
+                </>
+              )}
             </div>
 
             <div className="rp-pos-side">

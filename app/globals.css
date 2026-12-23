@@ -1487,7 +1487,32 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .rp-shop:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(90, 50, 20, 0.15); }
 .rp-shop-pic { display: block; aspect-ratio: 16 / 9; background-size: cover; background-position: center; }
 .rp-shop-name { display: block; padding: 0.6rem 0.5rem; }
-.rp-progress { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.rp-progress { margin: 0; color: var(--muted); font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
+.rp-dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.3rem; flex: 1 1 auto; }
+.rp-dots li { min-width: 2rem; padding: 0.15rem 0.4rem; text-align: center; border-radius: 999px; background: #efe6d8; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.rp-dots li.is-now { background: #fff; outline: 2px solid var(--accent); color: var(--accent); }
+.rp-dots li.is-done { background: #f6dd8a; color: #5b4a3f; }
+.rp-sound { min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--text); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.rp-sound[aria-pressed='true'] { background: #e4f1e8; border-color: #6d8a6a; }
+.rp-shop-best { display: block; padding: 0 0.5rem 0.6rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+
+/* 星・ランク */
+.rp-stars { display: inline-flex; gap: 0.15rem; font-size: 1.6rem; line-height: 1; }
+.rp-star { color: #ddd2c0; }
+.rp-star.on { color: #e9a81c; text-shadow: 0 1px 0 #b27b0b; }
+@media (prefers-reduced-motion: no-preference) {
+  .rp-star.on { animation: rp-star-pop 0.45s ease-out backwards; animation-delay: calc(var(--i) * 0.12s); }
+}
+@keyframes rp-star-pop { from { transform: scale(0.2) rotate(-40deg); opacity: 0; } 70% { transform: scale(1.3); } to { transform: none; opacity: 1; } }
+.rp-got-stars { margin: 0; text-align: center; }
+.rp-rank { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2rem 0.7rem; }
+.rp-rank-label { color: var(--muted); font-size: 0.85rem; }
+.rp-rank-name { font-size: 1.7rem; color: var(--accent); }
+.rp-rank-stars { font-weight: 700; }
+.rp-star-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+.rp-star-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.rp-star-list .rp-stars { font-size: 1.3rem; }
+.rp-best { font-weight: 700; color: #2f6b4f; }
 
 /* 場面（背景 → お客さん → 手前のカウンター） */
 .rp-stage { position: relative; display: grid; gap: 0.5rem; }
