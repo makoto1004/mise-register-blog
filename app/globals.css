@@ -1743,12 +1743,12 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .stamp { display: grid; justify-items: center; gap: 0.3rem; padding: 0.4rem 0.2rem; border-radius: 12px; color: var(--text); text-align: center; }
 a.stamp:hover { text-decoration: none; background: var(--bg); }
 .stamp.here { background: var(--bg); }
-.stamp-mark { position: relative; display: block; width: 64px; height: 64px; max-width: 100%; aspect-ratio: 1; border: 2px solid var(--line); border-radius: 50%; overflow: hidden; background: #fff; }
-.stamp-mark img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); opacity: 0.45; }
+.stamp-mark { position: relative; display: block; width: 64px; height: 64px; max-width: 100%; aspect-ratio: 1; border: 2px solid var(--line); border-radius: 50%; background: #fff; }
+.stamp-mark img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; filter: grayscale(1); opacity: 0.45; }
 .stamp.got .stamp-mark { border-color: var(--accent); }
 .stamp.got .stamp-mark img { filter: none; opacity: 1; }
 .stamp-done { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 26px; height: 26px; font-size: 0.75rem; font-weight: 800; color: #fff; background: var(--accent); border-radius: 50%; transform: rotate(-12deg); }
-.stamp-label { font-size: 0.78rem; font-weight: 700; line-height: 1.3; }
+.stamp-label { font-size: clamp(0.62rem, 2.6vw, 0.78rem); font-weight: 700; line-height: 1.3; white-space: nowrap; }
 .stamp-complete { display: grid; gap: 0.5rem; padding: 0.8rem 0.9rem; background: var(--surface); border-radius: 12px; }
 .stamp-complete-title { margin: 0; font-weight: 800; color: var(--accent); }
 .stamp-complete-text { margin: 0; font-size: 0.9rem; }
@@ -1762,5 +1762,4 @@ a.stamp:hover { text-decoration: none; background: var(--bg); }
 .ct-register-link:hover { text-decoration: none; background: var(--bg); }
 @media (max-width: 479px) {
   .stamp-mark { width: 52px; height: 52px; }
-  .stamp-label { font-size: 0.7rem; }
 }
