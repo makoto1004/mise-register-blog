@@ -91,13 +91,17 @@ test('数が 2 つの品は、値段×数が 1 品の額', () => {
   assert.equal(r.byRate[8].tax, 62) // 850×8/108 = 62.96
 })
 
-test('税率：持ち帰り 8%・店内 10%、キッチンカーは持ち帰りだけ（8%）、雑貨はいつも 10%', () => {
+test('税率：持ち帰り 8%・店内 10%、キッチンカーは持ち帰りだけ（8%）、雑貨・美容院・アパレルはいつも 10%', () => {
   assert.equal(taxRateFor('cafe', 'takeout'), 8)
   assert.equal(taxRateFor('cafe', 'eat'), 10)
   assert.equal(taxRateFor('kitchencar', null), 8)
   assert.equal(taxRateFor('kitchencar', 'eat'), 8)
   assert.equal(taxRateFor('zakka', null), 10)
   assert.equal(taxRateFor('zakka', 'takeout'), 10)
+  assert.equal(taxRateFor('salon', null), 10)
+  assert.equal(taxRateFor('salon', 'takeout'), 10)
+  assert.equal(taxRateFor('apparel', null), 10)
+  assert.equal(taxRateFor('apparel', 'eat'), 10)
 })
 
 test('税率と割引モードの注文：合計は割引のあと・預かりは合計以上・クーポンはときどき', () => {
@@ -114,7 +118,7 @@ test('税率と割引モードの注文：合計は割引のあと・預かり�
       assert.ok(o.total >= 1 && o.total <= bd.subtotalBefore)
       assert.equal(bd.discountYen, bd.subtotalBefore - o.total)
       if (o.pay.method === 'cash') assert.ok(o.pay.tendered >= o.total)
-      if (shopId === 'zakka') assert.equal(o.service, null)
+      if (SHOPS[shopId].services.length === 0) assert.equal(o.service, null)
       if (shopId === 'kitchencar') assert.equal(o.service, 'takeout')
       if (shopId === 'cafe') o.service === 'eat' ? cafeEat++ : cafeTakeout++
       if (o.coupon) {
@@ -128,7 +132,7 @@ test('税率と割引モードの注文：合計は割引のあと・預かり�
       }
     }
   }
-  const ratio = withCoupon / (N * 3)
+  const ratio = withCoupon / (N * Object.keys(SHOPS).length)
   assert.ok(ratio > 0.25 && ratio < 0.42, `クーポンの割合 ${ratio}`)
   assert.ok(cafeEat > 200 && cafeTakeout > 200)
 })
