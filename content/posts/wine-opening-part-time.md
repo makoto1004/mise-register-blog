@@ -14,7 +14,7 @@ reviewNotes:
   - サッポロビールのソムリエナイフのページは開けず、確かめていない。ソムリエの団体など、プロの資格の資料は確かめていない
   - 「新人に教えるお店ができること」は一般的な工夫（Claude と Codex の提案）で、出典のある事実でも運営者の体験でもない
   - 本文は Codex の下書き（体験と確かめた事実だけを渡した）を Claude が事実と照らして手直しした
-  - 挿絵はまだない（public/images/posts/wine-opening-part-time-1.webp を作ってから公開する）
+  - 挿絵は Canva の generate-image で作成（物だけの水彩・基準 MAHbiZYYat8、生成画像 MAHepZGOXFI、書き出し用デザイン DAHepdzX_kQ）。ボトルの上だけフィルムを切った形・ソムリエナイフ・崩れていないコルク・ナプキン。人物・文字なし
 ownServices: [manual]
 ---
 
