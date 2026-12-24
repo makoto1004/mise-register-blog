@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { sendGAEvent } from '@next/third-parties/google';
-import { SHOP_NAME, SCENES, clampScene, isLastScene } from '@/lib/cafeTour';
+import { TOUR as CAFE_TOUR } from '@/lib/cafeTour';
+import { clampSceneIn, isLastSceneIn } from '@/lib/tours';
 
 // 絵本のように歩くカフェ（/cafe-tour・2026-12-23）。
 // 場面の絵を「すすむ」「もどる」でめくり、絵の中の印を押すと案内のカードが出る。何も保存しない。
+// 12/24 から美容院・キッチンカー・アパレルの編でも使う。お店のデータ（lib/salonTour.js などの TOUR）を tour で受け取り、渡さないときはカフェ編。
 
 // キーボードの ← → を、文字の入力中は横取りしない
 function isTypingTarget(target) {
@@ -14,7 +16,10 @@ function isTypingTarget(target) {
   return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable;
 }
 
-export default function CafeTour() {
+export default function CafeTour({ tour = CAFE_TOUR }) {
+  const { shopName, scenes, eventPrefix } = tour;
+  const clampScene = (i) => clampSceneIn(scenes, i);
+  const isLastScene = (i) => isLastSceneIn(scenes, i);
   const [index, setIndex] = useState(0);
   const [openSpotId, setOpenSpotId] = useState(null);
   const startedRef = useRef(false);
@@ -30,7 +35,7 @@ export default function CafeTour() {
   const stepRef = useRef(null);
   const lastFocusRef = useRef(null);
 
-  const scene = SCENES[index];
+  const scene = scenes[index];
   const isLast = isLastScene(index);
   const openSpot = scene.spots.find((sp) => sp.id === openSpotId) || null;
 
@@ -51,7 +56,7 @@ export default function CafeTour() {
   const goNext = () => {
     if (!startedRef.current) {
       startedRef.current = true;
-      sendGAEvent('event', 'cafe_tour_start', {});
+      sendGAEvent('event', `${eventPrefix}_start`, {});
     }
     changeScene((i) => clampScene(i + 1));
   };
@@ -62,7 +67,7 @@ export default function CafeTour() {
   useEffect(() => {
     if (isLastScene(index) && !finishedRef.current) {
       finishedRef.current = true;
-      sendGAEvent('event', 'cafe_tour_finish', {});
+      sendGAEvent('event', `${eventPrefix}_finish`, {});
     }
   }, [index]);
 
@@ -84,7 +89,7 @@ export default function CafeTour() {
 
   // 次の場面の絵を先に読みこんでおく
   useEffect(() => {
-    const next = SCENES[index + 1];
+    const next = scenes[index + 1];
     if (!next) return;
     const img = new Image();
     img.src = next.image;
@@ -102,7 +107,7 @@ export default function CafeTour() {
 
   const openCard = (spot) => {
     setOpenSpotId(spot.id);
-    sendGAEvent('event', 'cafe_tour_spot', { spot: spot.id });
+    sendGAEvent('event', `${eventPrefix}_spot`, { spot: spot.id });
   };
 
   const closeCard = () => {
@@ -140,11 +145,11 @@ export default function CafeTour() {
   };
 
   return (
-    <section className="ct" aria-label={`${SHOP_NAME} の店内を見て回る`} ref={rootRef} onKeyDown={onKeyDown}>
+    <section className="ct" aria-label={`${shopName} の店内を見て回る`} ref={rootRef} onKeyDown={onKeyDown}>
       <div className="ct-head">
-        <p className="ct-shop">{SHOP_NAME}</p>
+        <p className="ct-shop">{shopName}</p>
         <ol className="ct-dots" aria-label="場面">
-          {SCENES.map((s, i) => (
+          {scenes.map((s, i) => (
             <li
               key={s.id}
               className={i === index ? 'ct-dot current' : i < index ? 'ct-dot seen' : 'ct-dot'}
@@ -158,7 +163,7 @@ export default function CafeTour() {
         </ol>
       </div>
       <p className="ct-step" ref={stepRef} tabIndex={-1}>
-        場面 {index + 1} / {SCENES.length}・{scene.title}
+        場面 {index + 1} / {scenes.length}・{scene.title}
       </p>
 
       {/* 読み上げ用：場面が変わったら、場面の名前と店員さんのひとことを知らせる */}

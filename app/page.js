@@ -106,7 +106,7 @@ export default function Home() {
               />
               <span className="home-try-text">
                 <span className="home-try-title">お店の中を歩いてみる</span>
-                <span className="home-try-lead">架空のカフェを、入口からお見送りまで 5 つの場面で見て回れます。</span>
+                <span className="home-try-lead">架空のカフェを、入口からお見送りまで 5 つの場面で見て回れます。美容院・キッチンカー・アパレルも。</span>
               </span>
             </Link>
           </li>
