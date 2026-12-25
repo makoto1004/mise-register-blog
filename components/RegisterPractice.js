@@ -28,6 +28,8 @@ import {
   taxRateFor,
 } from '@/lib/registerPractice';
 import { taxBreakdown } from '@/lib/registerTax';
+import { parseShopParam } from '@/lib/stampRally';
+import StampCard, { pressStamp } from '@/components/StampCard';
 
 // レジ練習ゲーム（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）。
 // 見た目は 2026-12-24 の設計メモ（docs/superpowers/specs/2026-12-24-register-game-v2-design.md）で新しくした：
@@ -277,9 +279,11 @@ export default function RegisterPractice() {
   const [bestShown, setBestShown] = useState(false); // 自己ベストの知らせは、画面が出てから入れて読み上げさせる
 
   const [bests, setBests] = useState({}); // お店ごとの自己ベスト（お店選びの画面に出す）
+  const [presetShop, setPresetShop] = useState(null); // お店の編から ?shop=... で来たときのお店
 
   useEffect(() => {
     if (readStore(SOUND_KEY) === '1') setSoundOn(true);
+    setPresetShop(parseShopParam(window.location.search));
     function onVisibility() {
       if (document.hidden) hiddenSince.current = Date.now();
       else if (hiddenSince.current) {
@@ -491,19 +495,32 @@ export default function RegisterPractice() {
     const saved = newBest && writeStore(bestKey(shopId, mode), JSON.stringify(record));
     setFinished({ seconds, correct, total, saved, prev: newBest ? null : prev, misses: totalMiss.current });
     sendGAEvent('event', 'practice_finish', { shop: shopId, mode, correct, seconds });
+    // 5 人の会計を最後まで終えたら、スタンプラリーのレジ練習のスタンプを押す（同じスタンプは 1 回だけ）
+    pressStamp('register-practice');
+  }
+
+  // 遊び方を選ぶ。お店の編から ?shop=... で来たときは、そのお店でそのまま始める（1 回だけ。あとはお店を選び直せる）
+  function chooseMode(m) {
+    setMode(m);
+    if (presetShop) {
+      setPresetShop(null);
+      start(presetShop, m);
+    }
   }
 
   // 遊び方（モード）を選ぶ
   if (!mode) {
     return (
       <section className="rp" aria-label="レジ練習">
-        <h2 className="rp-heading">遊び方を選んでください</h2>
+        <h2 className="rp-heading">
+          遊び方を選んでください{presetShop && `（${SHOPS[presetShop].label}のレジ）`}
+        </h2>
         <div className="rp-modes">
-          <button type="button" className="rp-mode" onClick={() => setMode('basic')}>
+          <button type="button" className="rp-mode" onClick={() => chooseMode('basic')}>
             <span className="rp-mode-name">基本</span>
             <span className="rp-mode-desc">商品を打って、現金のお釣り・カード・QR の会計をします。</span>
           </button>
-          <button type="button" className="rp-mode" onClick={() => setMode('tax')}>
+          <button type="button" className="rp-mode" onClick={() => chooseMode('tax')}>
             <span className="rp-mode-name">税率と割引</span>
             <span className="rp-mode-desc">店内か持ち帰りで税率が変わります。クーポンなどの割引も入ります。</span>
           </button>
@@ -597,6 +614,7 @@ export default function RegisterPractice() {
           {soundButton}
         </div>
         <p className="rp-note">※ サンプル用の架空の画面です。実際のレジの画面とは違います。</p>
+        <StampCard current="register-practice" />
       </section>
     );
   }

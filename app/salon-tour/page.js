@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import CafeTour from '@/components/CafeTour';
 import TourNav from '@/components/TourNav';
+import StampCard from '@/components/StampCard';
 import { TOUR } from '@/lib/salonTour';
 
 // お店の中を見てまわろう｜美容院編（2026-12-24）。カフェ編と同じ部品を、お店のデータを渡して使う。ブラウザの中だけで動き、何も保存しない
@@ -22,6 +23,7 @@ export default function SalonTourPage() {
         お客さんになったつもりで、美容院の入口からお見送りまでを 5 つの場面で見て回れます。絵の中の丸い印を押すと、開業の準備に役立つ記事を案内します。サンプル用の架空のお店です。
       </p>
       <CafeTour tour={TOUR} />
+      <StampCard current="salon-tour" />
       <TourNav current="salon-tour" />
     </article>
   );

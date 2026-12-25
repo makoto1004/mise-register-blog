@@ -4,9 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { sendGAEvent } from '@next/third-parties/google';
 import { TOUR as CAFE_TOUR } from '@/lib/cafeTour';
 import { clampSceneIn, isLastSceneIn } from '@/lib/tours';
+import { isRegisterScene, registerPracticeHref } from '@/lib/stampRally';
+import { pressStamp } from '@/components/StampCard';
 
 // 絵本のように歩くカフェ（/cafe-tour・2026-12-23）。
-// 場面の絵を「すすむ」「もどる」でめくり、絵の中の印を押すと案内のカードが出る。何も保存しない。
+// 場面の絵を「すすむ」「もどる」でめくり、絵の中の印を押すと案内のカードが出る。
+// 12/24 から、最後の場面まで見るとスタンプラリー（components/StampCard.js）のスタンプを押す。保存するのはスタンプだけ。
 // 12/24 から美容院・キッチンカー・アパレルの編でも使う。お店のデータ（lib/salonTour.js などの TOUR）を tour で受け取り、渡さないときはカフェ編。
 
 // キーボードの ← → を、文字の入力中は横取りしない
@@ -17,7 +20,8 @@ function isTypingTarget(target) {
 }
 
 export default function CafeTour({ tour = CAFE_TOUR }) {
-  const { shopName, scenes, eventPrefix } = tour;
+  const { slug, shopName, scenes, eventPrefix } = tour;
+  const registerHref = registerPracticeHref(slug);
   const clampScene = (i) => clampSceneIn(scenes, i);
   const isLastScene = (i) => isLastSceneIn(scenes, i);
   const [index, setIndex] = useState(0);
@@ -69,6 +73,8 @@ export default function CafeTour({ tour = CAFE_TOUR }) {
       finishedRef.current = true;
       sendGAEvent('event', `${eventPrefix}_finish`, {});
     }
+    // 最後の場面まで見たら、スタンプラリーのこのお店のスタンプを押す（同じスタンプは 1 回だけ）
+    if (isLastScene(index)) pressStamp(slug);
   }, [index]);
 
   // 場面が変わったとき、フォーカスが body に落ちないようにする
@@ -136,6 +142,9 @@ export default function CafeTour({ tour = CAFE_TOUR }) {
       goPrev();
     }
   };
+
+  // レジ練習ゲームへ進んだ数を数える
+  const goRegister = () => sendGAEvent('event', `${eventPrefix}_to_register`, {});
 
   const restart = () => {
     startedRef.current = false;
@@ -226,6 +235,12 @@ export default function CafeTour({ tour = CAFE_TOUR }) {
         </div>
       )}
 
+      {isRegisterScene(slug, scene.id) && (
+        <a className="ct-register-link" href={registerHref} onClick={goRegister}>
+          このお店のレジを練習する →
+        </a>
+      )}
+
       <div className="ct-nav">
         <button type="button" className="ct-prev" onClick={goPrev} disabled={index === 0}>
           ← もどる
@@ -242,6 +257,9 @@ export default function CafeTour({ tour = CAFE_TOUR }) {
             <button type="button" className="ct-again" onClick={restart} ref={againButtonRef}>
               もう一度見る
             </button>
+            <a className="ct-end-link" href={registerHref} onClick={goRegister}>
+              このお店のレジを練習する
+            </a>
             <a className="ct-end-link" href="/">
               ブログのトップへ
             </a>
