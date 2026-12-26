@@ -10,17 +10,24 @@ import {
   cashlessWord,
   makeRng,
   makeOrder,
+  itemImagePath,
   orderTotal,
   changeFor,
   drawerSum,
   checkItems,
   checkChange,
+  starsFor,
+  rankFor,
+  bestKey,
+  isNewBest,
+  isValidBest,
+  activeSeconds,
 } from '../lib/registerPractice.js'
 
 // レジ練習ゲームの計算（2026-11-30 設計メモ docs/superpowers/specs/2026-11-30-register-practice-design.md）
 
-test('お店は 3 つで、6 品ずつ。値段は 10 円単位の税込', () => {
-  assert.deepEqual(Object.keys(SHOPS), ['cafe', 'kitchencar', 'zakka'])
+test('お店は 5 つで、6 品ずつ。値段は 10 円単位の税込', () => {
+  assert.deepEqual(Object.keys(SHOPS), ['cafe', 'kitchencar', 'zakka', 'salon', 'apparel'])
   for (const shop of Object.values(SHOPS)) {
     assert.equal(shop.items.length, 6)
     for (const it of shop.items) {
@@ -134,4 +141,118 @@ test('カード・QR で払う人の言い方：スマホの人は「スマホ�
   assert.equal(cashlessWord('phone'), 'スマホ')
   assert.equal(cashlessWord('card'), 'カード')
   assert.equal(cashlessWord(undefined), 'カード')
+})
+
+test('商品の絵は店ごとに 6 枚（30 枚）あり、ファイル名の番号が SHOPS の並び順と合う', () => {
+  let count = 0
+  for (const [shopId, shop] of Object.entries(SHOPS)) {
+    shop.items.forEach((it, i) => {
+      const p = itemImagePath(shopId, it.id)
+      assert.equal(p, `/images/practice/item-${shopId}-${i + 1}.webp`)
+      assert.ok(existsSync(new URL(`../public${p}`, import.meta.url)), `public${p} がない`)
+      count++
+    })
+    // 余分な番号の絵がない（並びがずれていない）
+    assert.ok(!existsSync(new URL(`../public/images/practice/item-${shopId}-${shop.items.length + 1}.webp`, import.meta.url)))
+    assert.ok(existsSync(new URL(`../public/images/practice/bg-${shopId}.webp`, import.meta.url)), `bg-${shopId}.webp がない`)
+  }
+  assert.equal(count, 30)
+  assert.throws(() => itemImagePath('cafe', 'nothing'))
+})
+// ---- 星・ランク・自己ベスト（2026-12-24 v2）----
+test('星：まちがいなく 20 秒以内＝3、境目は 20 秒ちょうどまで', () => {
+  assert.equal(starsFor({ correct: true, seconds: 20, mistakes: 0 }), 3)
+  assert.equal(starsFor({ correct: true, seconds: 0, mistakes: 0 }), 3)
+  assert.equal(starsFor({ correct: true, seconds: 21, mistakes: 0 }), 2)
+})
+
+test('星：まちがい 1 回か 40 秒以内＝2、それ以外＝1', () => {
+  assert.equal(starsFor({ correct: true, seconds: 10, mistakes: 1 }), 2)
+  assert.equal(starsFor({ correct: true, seconds: 40, mistakes: 3 }), 2)
+  assert.equal(starsFor({ correct: true, seconds: 41, mistakes: 1 }), 2)
+  assert.equal(starsFor({ correct: true, seconds: 41, mistakes: 2 }), 1)
+  assert.equal(starsFor({ correct: false, seconds: 5, mistakes: 0 }), 1)
+})
+
+test('ランク：13 以上ベテラン・8 以上一人前・それ未満は見習い', () => {
+  assert.equal(rankFor(15), 'ベテラン')
+  assert.equal(rankFor(13), 'ベテラン')
+  assert.equal(rankFor(12), '一人前')
+  assert.equal(rankFor(8), '一人前')
+  assert.equal(rankFor(7), '見習い')
+  assert.equal(rankFor(0), '見習い')
+})
+
+test('自己ベスト：店ごと・モードごとの名前、星が多いか同じで早ければ更新', () => {
+  assert.notEqual(bestKey('cafe'), bestKey('zakka'))
+  assert.notEqual(bestKey('cafe', 'basic'), bestKey('cafe', 'tax'))
+  assert.equal(isNewBest(null, { stars: 5, seconds: 100 }), true)
+  assert.equal(isNewBest({ stars: 10, seconds: 90 }, { stars: 11, seconds: 200 }), true)
+  assert.equal(isNewBest({ stars: 10, seconds: 90 }, { stars: 9, seconds: 10 }), false)
+  assert.equal(isNewBest({ stars: 10, seconds: 90 }, { stars: 10, seconds: 89 }), true)
+  assert.equal(isNewBest({ stars: 10, seconds: 90 }, { stars: 10, seconds: 90 }), false)
+  assert.equal(isNewBest({ bad: 1 }, { stars: 1, seconds: 1 }), true)
+})
+
+test('星：まちがい 0 回・40 秒＝2、41 秒でも 0 回なら 2（1 回より悪くならない）', () => {
+  assert.equal(starsFor({ correct: true, seconds: 40, mistakes: 0 }), 2)
+  assert.equal(starsFor({ correct: true, seconds: 41, mistakes: 0 }), 2)
+})
+
+test('自己ベストの保存名と、壊れた記録の扱い', () => {
+  assert.equal(bestKey('cafe', 'basic'), 'register-practice-best:cafe:basic')
+  assert.equal(isValidBest({ stars: 5, seconds: 10 }), true)
+  assert.equal(isValidBest({ stars: '5', seconds: 10 }), false)
+  assert.equal(isValidBest({ stars: NaN, seconds: 10 }), false)
+  assert.equal(isValidBest(null), false)
+  assert.equal(isNewBest({ stars: 5, seconds: 10 }, { stars: NaN, seconds: 1 }), false)
+  assert.equal(isNewBest({ stars: 5, seconds: 10 }, { stars: 6 }), false)
+})
+
+test('秒数：隠れていた時間は引く。マイナスにはならない', () => {
+  assert.equal(activeSeconds(0, 30000, 0), 30)
+  assert.equal(activeSeconds(0, 30000, 20000), 10)
+  assert.equal(activeSeconds(1000, 1400, 0), 0)
+  assert.equal(activeSeconds(0, 5000, 9000), 0)
+})
+
+// ---- 美容院とアパレル（2026-12-24）----
+test('美容院とアパレル：品の名前と並び（絵の番号 item-<店>-1〜6 の順）', () => {
+  assert.equal(SHOPS.salon.label, '美容院')
+  assert.equal(SHOPS.apparel.label, 'アパレル')
+  assert.deepEqual(SHOPS.salon.items.map((it) => it.name), ['カット', 'カラー', 'トリートメント', 'ヘッドスパ', 'シャンプー', 'ヘアオイル'])
+  assert.deepEqual(SHOPS.apparel.items.map((it) => it.name), ['Tシャツ', 'シャツ', 'デニムパンツ', 'ワンピース', 'ストール', 'キャップ'])
+  assert.deepEqual(SHOPS.salon.services, [])
+  assert.deepEqual(SHOPS.apparel.services, [])
+})
+
+test('美容院のカットなどのメニューは、注文で 2 つにならない。店販とアパレルは 2 つもある', () => {
+  const rng = makeRng(11)
+  let salonTwo = 0
+  let apparelTwo = 0
+  for (let i = 0; i < 600; i++) {
+    for (const it of makeOrder('salon', rng).items) {
+      const single = SHOPS.salon.items.find((x) => x.id === it.id).single
+      if (single) assert.equal(it.qty, 1, it.id)
+      else if (it.qty === 2) salonTwo++
+    }
+    if (makeOrder('apparel', rng).items.some((it) => it.qty === 2)) apparelTwo++
+  }
+  assert.ok(salonTwo > 0 && apparelTwo > 0)
+})
+
+test('美容院とアパレルの現金の預かりは、合計が 1 万円を超えても合計以上', () => {
+  const rng = makeRng(5)
+  for (let i = 0; i < 400; i++) {
+    for (const shopId of ['salon', 'apparel']) {
+      const o = makeOrder(shopId, rng, 'cash')
+      assert.equal(o.total, orderTotal(shopId, o.items))
+      assert.ok(o.pay.tendered >= o.total, `${shopId} ${o.total} ${o.pay.tendered}`)
+    }
+  }
+})
+
+test('自己ベストの名前は美容院とアパレルでも店ごとに別', () => {
+  assert.notEqual(bestKey('salon'), bestKey('apparel'))
+  assert.notEqual(bestKey('salon', 'tax'), bestKey('salon'))
 })

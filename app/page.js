@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import PostThumbnail from '@/components/PostThumbnail';
 import JsonLd from '@/components/JsonLd';
+import AdSenseScript from '@/components/AdSenseScript';
 import NewBadge from '@/components/NewBadge';
 import PostTitle from '@/components/PostTitle';
 import MinchoScope from '@/components/MinchoScope';
@@ -11,7 +12,7 @@ import { RANKING, RANKING_COUNT } from '@/lib/ranking';
 import { SITE, CATEGORIES, CONSULT_FREE_NOTE, CONSULT_NAME, CONSULT_TAGLINE, CONSULT_AVAILABLE } from '@/lib/site';
 
 // トップページ
-// 上から：見出しと道のり（1→4）、無料相談の案内、注目の記事（人気 No.1・最新・今のおすすめ）、よく読まれている記事（2位〜）
+// 上から：見出しと道のり（1→4）、アプリの案内、体験できるページ、無料相談の案内、注目の記事（人気 No.1・最新・今のおすすめ）、よく読まれている記事（2位〜）
 export default function Home() {
   // 公開済みの記事だけを使う（予約中・削除した記事は飛ばす）
   const postsBySlug = new Map(getAllPosts().map((post) => [post.slug, post]));
@@ -41,6 +42,7 @@ export default function Home() {
   return (
     <MinchoScope>
     <DisplayScope>
+      <AdSenseScript />
       <JsonLd
         data={{
           '@context': 'https://schema.org',
@@ -86,6 +88,45 @@ export default function Home() {
             <Link href="/posts/hitofude-note-release">できることを見る</Link>
           </div>
         </div>
+      </section>
+
+      {/* 体験できるページの入口（2026-12-23 運営者の OK）。歩くカフェとレジ練習ゲーム */}
+      <section className="home-try" aria-labelledby="home-try-heading">
+        <h2 id="home-try-heading" className="home-try-heading">体験してみる</h2>
+        <ul className="home-try-list">
+          <li>
+            <Link href="/cafe-tour" className="home-try-card">
+              <img
+                className="home-try-thumb home-try-thumb-wide"
+                src="/images/cafe-tour/scene-1.webp"
+                width={1200}
+                height={675}
+                alt=""
+                loading="lazy"
+              />
+              <span className="home-try-text">
+                <span className="home-try-title">お店の中を歩いてみる</span>
+                <span className="home-try-lead">架空のカフェを、入口からお見送りまで 5 つの場面で見て回れます。美容院・キッチンカー・アパレルも。</span>
+              </span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/register-practice" className="home-try-card">
+              <img
+                className="home-try-thumb home-try-thumb-face"
+                src="/images/practice/card-smile.webp"
+                width={411}
+                height={600}
+                alt=""
+                loading="lazy"
+              />
+              <span className="home-try-text">
+                <span className="home-try-title">レジ練習ゲーム</span>
+                <span className="home-try-lead">絵のお客さんを相手に、お会計とお釣りの渡し方を練習できます。</span>
+              </span>
+            </Link>
+          </li>
+        </ul>
       </section>
 
       {/* はじめての人向けの「POS レジとは」（2026-12-01 運営者の希望。下書きは Codex、事実と言い回しを確かめて直した）。

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import CategoryTabs from '@/components/CategoryTabs';
 import PostSearch from '@/components/PostSearch';
+import AdSenseScript from '@/components/AdSenseScript';
 import { getAllPosts, getPostsByCategory, toSearchItem } from '@/lib/posts';
 import { CATEGORIES, CATEGORY_DESCRIPTIONS } from '@/lib/site';
 
@@ -28,6 +29,7 @@ export default async function CategoryPage({ params }) {
 
   return (
     <>
+      <AdSenseScript />
       <nav className="breadcrumb" aria-label="パンくずリスト">
         <Link href="/">ホーム</Link> › <span>{CATEGORIES[category]}</span>
       </nav>

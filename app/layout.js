@@ -74,12 +74,7 @@ export default function RootLayout({ children }) {
       <head>
         {/* Impact（Shopify のアフィリエイト）のサイト確認用のタグ。Impact は content ではなく value で読むため、そのまま書く */}
         <meta name="impact-site-verification" value="0a53640a-dc73-49f8-9b75-7d581548b146" />
-        {/* Google AdSense の広告コード（審査と広告の表示に使う） */}
-        <script
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClient}`}
-          crossOrigin="anonymous"
-        />
+        {/* Google AdSense の広告コードは、本文のあるページだけで読み込む（components/AdSenseScript.js。2026-12-24 に layout から移した） */}
       </head>
       <body id="top">
         {/* キーボードで使う人が、メニューを飛ばして本文へ移れるリンク（フォーカスしたときだけ見える） */}
@@ -205,6 +200,17 @@ export default function RootLayout({ children }) {
                     <Link href="/templates" className="underline-link">
                       お店のテンプレート
                     </Link>
+                  </li>
+                  {/* 運営者のアプリ（2026-12-17）：名前で探す人を増やすため、全ページからたどれるようにする */}
+                  <li>
+                    <a
+                      href="https://hitokoto.mise-register.com"
+                      className="underline-link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      お店の文章アプリ「ひとふでノート」
+                    </a>
                   </li>
                   <li>
                     <Link href="/site-map" className="underline-link">

@@ -20,6 +20,7 @@ import AmazonSaleBanner from '@/components/AmazonSaleBanner';
 import RakutenSaleBanner from '@/components/RakutenSaleBanner';
 import { getPostSlugs, getPostBySlug, getAdjacentPosts, getAllPosts } from '@/lib/posts';
 import JsonLd from '@/components/JsonLd';
+import AdSenseScript from '@/components/AdSenseScript';
 import { SITE, CATEGORIES, OG_IMAGE, SERVICES_OPEN } from '@/lib/site';
 
 // ビルド時に生成するページの一覧（Static Export では必須）
@@ -139,6 +140,7 @@ export default async function PostPage({ params }) {
 
   return (
     <article className="article">
+      <AdSenseScript />
       <JsonLd data={articleJsonLd(post, categoryName)} />
       {/* ステマ規制対応：広告を含む記事であることを冒頭で明示する */}
       <p className="pr-notice">
@@ -234,6 +236,14 @@ export default async function PostPage({ params }) {
             お問い合わせ・ご意見フォーム
           </Link>
           からお送りください。
+        </p>
+        {/* 開業の質問箱への入り口（2026-12-16）：記事を読み終えた人が、困りごとを名前なしで送れるように */}
+        <p className="question-box-lead">
+          開業前のレジやお店の準備で困っていることは、名前なしで送れる
+          <Link href="/question-box" className="underline-link">
+            開業の質問箱
+          </Link>
+          へどうぞ。いただいた質問には記事でお答えします。
         </p>
       </div>
 

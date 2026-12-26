@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import RegisterPractice from '@/components/RegisterPractice';
 
-// レジ練習ゲームのページ（2026-11-30）。ブラウザの中だけで動き、何も保存しない
+// レジ練習ゲームのページ（2026-11-30）。ブラウザの中だけで動き、自己ベストと効果音の設定だけをブラウザに保存する
 export const metadata = {
   title: 'レジ練習ゲーム｜開業前にお会計とお釣りの渡し方に慣れる',
   description:
