@@ -7,6 +7,7 @@
 //   npm run sns:daily -- --dry   # 次にどの記事を作るかを表示するだけ
 //   npm run sns:daily -- --count 7  # 7 本まとめて作る
 //   npm run sns:daily -- --slug cafe-cup-warmer,cafe-latte-art  # 記事を指定して、今日の日付で作る
+//   npm run sns:daily -- --rebuild-images  # 明日から先の日付のフォルダーの画像とリール動画を、今の作り方で作り直す（文章は変えない。人物を替えたとき。--slug で記事をしぼれる）
 //   npm run sns:daily -- --rebuild-reels  # 今日から先の日付のフォルダーのリール動画だけを、今の作り方で作り直す（文章は変えない）
 //
 // - フォルダー名には投稿する予定の日付をつける（すでにある最後の日付から順に、1 日 1 本。日曜だけ 2 本）
@@ -300,6 +301,8 @@ const put = async (file, w, h, left, top) => ({ input: await whiten(file, w, h),
 // 絵は「mise & ひとふでノート」の POP 用の人物画（Canva の AI で作成。使ってよいことは運営者が確認済み）を
 // public/images/sns-people/<業種>-<表情>.webp に縮小してコピーしたもの。絵そのものは加工しない
 // 2026-12-05：cafe は緑のバンダナの女性が古い絵なので、ひとふでノートの相棒のキャラ（buddy/u1-idle・u2-thinking）に替えた（運営者の指示）。前の絵は cafe-old-*.webp
+// 2026-12-26：太い線・点の目の初期の人物（apparel・bakery・hotel・kitchen-car・life・park・school・sweets・salon・florist・relax・farm・dental・dining）を、
+// ひとふでノートの新しいタッチの人に差し替えた（運営者の指示「初期に作った人物画はつかわないで」）。前の絵には戻さない
 // 記事の業種に合う人を 1 人出す。上から順に見て、最初に当てはまった業種にする。どれでもなければカフェの人
 export const PERSON_RULES = [
   ['hotel', /ホテル|旅館|宿泊|hotel|simphony/i],
@@ -328,6 +331,8 @@ const THINK_RULE = /トラブル対応|防犯|セキュリティ|not-opening|mis
 // 規則では合わない記事だけ、slug で決める（ペットホテルの話が出るペットショップ、業種をまたぐ記事など）
 // 2026-11-28：ジム・ペットショップ・直売所・ゴルフ練習場・リサイクルショップ（買取）の人を新しく描いた。歯科医院は歯科医の絵
 export const PERSON_BY_SLUG = {
+  // エステの記事に、はさみを持った美容師が出ないようにする
+  'self-esthe-salon-pos': 'relax',
   'pos-benefits-by-industry': 'cafe',
   'cafe-concept-types': 'cafe',
   'gym-pos': 'gym',
@@ -351,7 +356,6 @@ export const PERSON_VARIANTS = {
   izakaya: { smile: ['izakaya', 'izakaya-genki', 'izakaya-genki-m'] },
   relax: { smile: ['relax', 'relax-genki'] },
   'kitchen-car': { smile: ['kitchen-car', 'kitchen-car-genki-m'] },
-  farm: { smile: ['farm', 'farm-genki'] },
   sweets: { smile: ['sweets', 'sweets-wagashi'] },
   register: { smile: ['register', 'register-phone'] },
 };
@@ -663,8 +667,34 @@ async function rebuildReels() {
   }
 }
 
+// 作ってあるフォルダーの文章はそのままで、画像とリール動画を作り直す（毎日の形のフォルダーだけ）
+async function rebuildImages() {
+  const posts = listPosts();
+  const dirs = fs.existsSync(OUT_DIR) ? fs.readdirSync(OUT_DIR).filter((d) => /^\d{4}-\d{2}-\d{2}-/.test(d) && d.slice(0, 10) > today()) : [];
+  for (const d of dirs) {
+    const dir = path.join(OUT_DIR, d);
+    const post = posts.find((p) => p.slug === d.slice(11));
+    if (SLUGS.length && !SLUGS.includes(d.slice(11))) continue;
+    if (!post || !['x.txt', 'instagram-caption.txt', 'instagram.png', 'reel.mp4'].every((f) => fs.existsSync(path.join(dir, f)))) {
+      log(`画像の作り直しを飛ばしました: ${d}`);
+      continue;
+    }
+    const x = fs.readFileSync(path.join(dir, 'x.txt'), 'utf8');
+    const talk = readTalkFromFiles(x, fs.readFileSync(path.join(dir, 'instagram-caption.txt'), 'utf8'));
+    const ads = /#PR\b/.test(x);
+    const illusFile = path.join(ROOT, 'public', 'images', 'posts', `${post.slug}-1.webp`);
+    const illus = fs.existsSync(illusFile) ? illusFile : null;
+    await makeXImage(post, illus, path.join(dir, 'x.png'));
+    await makeInstagramCover(post, illus, path.join(dir, 'instagram.png'));
+    await makeInstagramCarousel(post, talk, illus, ads, dir);
+    await makeInstagramReel(post, talk, illus, ads, dir);
+    log(`画像を作り直しました: ${d}（人物 ${personFor(post).name}）`);
+  }
+}
+
 async function main() {
   const state = readState();
+  if (process.argv.includes('--rebuild-images')) return rebuildImages();
   if (process.argv.includes('--rebuild-reels')) return rebuildReels();
   if (SLUGS.length) {
     for (const slug of SLUGS) await makeOne(state, slug);

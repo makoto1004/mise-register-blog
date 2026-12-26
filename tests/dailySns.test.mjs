@@ -95,7 +95,7 @@ test('業種の中で、記事ごとに人が入れ替わる（候補の全員�
 });
 
 test('人物の候補は、業種ごとに 2 人以上（笑顔）。古い初期の絵は入れない', () => {
-  for (const genre of ['cafe', 'bakery', 'florist', 'salon', 'izakaya', 'relax', 'kitchen-car', 'farm', 'sweets', 'register'])
+  for (const genre of ['cafe', 'bakery', 'florist', 'salon', 'izakaya', 'relax', 'kitchen-car', 'sweets', 'register'])
     assert.ok(personNames(genre, 'smile').length >= 2, genre);
   for (const moods of Object.values(PERSON_VARIANTS))
     for (const names of Object.values(moods)) assert.ok(!names.includes('cafe-old'), '古い版の cafe-old は使わない');
